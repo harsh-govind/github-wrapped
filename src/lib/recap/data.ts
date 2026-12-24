@@ -18,6 +18,7 @@ export const loadYear = cache(async (username: string): Promise<YearResult> => {
   const login = username.toLowerCase();
   if (!isUsername(login)) return { ok: false, reason: "missing" };
 
+  const details = Promise.all([getRepos(login), getActivity(login, YEAR)]);
   const [profile, calendar] = await Promise.all([
     getProfile(login),
     getCalendar(login, YEAR),
@@ -28,10 +29,7 @@ export const loadYear = cache(async (username: string): Promise<YearResult> => {
     return { ok: false, reason: "missing" };
   if (!calendar.ok) return calendar;
 
-  const [repos, activity] = await Promise.all([
-    getRepos(login),
-    getActivity(login, YEAR),
-  ]);
+  const [repos, activity] = await details;
   const pulls = activity.ok ? activity.data.pulls : null;
   const contributedTo = outsideRepos(
     login,

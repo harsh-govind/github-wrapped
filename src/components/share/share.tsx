@@ -4,7 +4,13 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 import { ShareDialog } from "@/components/share/share-dialog";
-import { APP_ORIGIN, CARD_SHAPES, CARD_THEMES, SHARE_HASH } from "@/constants";
+import {
+  APP_ORIGIN,
+  CARD_SHAPES,
+  CARD_THEMES,
+  SHARE_EVENT,
+  SHARE_HASH,
+} from "@/constants";
 import { useGuest } from "@/hooks/use-guest";
 import { cheer } from "@/lib/guest/cheer";
 import { trackEvent } from "@/lib/logging/client";
@@ -47,16 +53,18 @@ export function Share({
   }
 
   useEffect(() => {
+    if (isPlain) return;
     const open = () => {
-      if (location.hash !== SHARE_HASH) return;
       root.current?.scrollIntoView({ block: "center" });
       setPosting(true);
-      history.replaceState(history.state, "", location.pathname);
     };
-    open();
-    addEventListener("hashchange", open);
-    return () => removeEventListener("hashchange", open);
-  }, []);
+    if (location.hash === SHARE_HASH) {
+      history.replaceState(history.state, "", location.pathname);
+      open();
+    }
+    addEventListener(SHARE_EVENT, open);
+    return () => removeEventListener(SHARE_EVENT, open);
+  }, [isPlain]);
 
   async function copy() {
     const copied = await copyImage(getImage());

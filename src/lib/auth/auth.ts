@@ -34,8 +34,8 @@ function createAuth() {
     database: prismaAdapter(prisma, { provider: "sqlite" }),
     user: {
       additionalFields: {
-        githubId: { type: "number", required: true, input: false },
-        login: { type: "string", required: true, input: false },
+        githubId: { type: "number", required: true },
+        login: { type: "string", required: true },
       },
     },
     session: {

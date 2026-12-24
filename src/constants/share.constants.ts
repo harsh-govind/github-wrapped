@@ -4,3 +4,5 @@ export const CARD_SHAPES = {
 };
 
 export const SHARE_HASH = "#share";
+
+export const SHARE_EVENT = "github-recap:share";

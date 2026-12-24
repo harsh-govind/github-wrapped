@@ -17,3 +17,5 @@ export type ShareDialogProps = {
   getImage: () => Promise<Blob>;
   onClose: () => void;
 };
+
+export type ShareLinkProps = { login: string };

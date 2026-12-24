@@ -71,7 +71,9 @@ export default function PolicyPage() {
               keep:
             </p>
             <ul>
-              <li>your GitHub id, username and display name</li>
+              <li>
+                your GitHub id, username, display name and picture address
+              </li>
               <li>how many contributions GitHub shows for you on each day</li>
               <li>
                 your public commits: date and time, repository, first line of
@@ -98,8 +100,9 @@ export default function PolicyPage() {
               Then open the menu with your username and choose “Leave the
               leaderboard”. That deletes everything above straight away,
               including your wins. We keep only your GitHub id, so that looking
-              you up again doesn’t add you back. You can also remove this app’s
-              access in your GitHub settings, under Applications.
+              you up again doesn’t add you back. Messages already in our logs
+              stay there. You can also remove this app’s access in your GitHub
+              settings, under Applications.
             </p>
           </div>
         </Scrub>
@@ -120,13 +123,42 @@ export default function PolicyPage() {
         </Scrub>
 
         <Scrub>
-          <h2>Cookies and other companies</h2>
+          <h2>What stays in your browser</h2>
           <div>
             <p>
-              There are two cookies, both only for signing in: one keeps you
-              signed in, and one protects the sign-in itself and lasts ten
-              minutes. There are no ads and no analytics.
+              Without signing in, your browser remembers which profile is yours,
+              the last few you opened and whether we’ve asked for a star. That
+              is saved on your device. Your own username is sent only to look up
+              your place on the leaderboard. Clearing this site’s data removes
+              it.
             </p>
+            <p>
+              Signing in adds up to three cookies: one keeps you signed in, one
+              is a short-lived copy of it that makes pages faster, and one
+              protects the sign-in itself. There are no ads and no analytics.
+            </p>
+          </div>
+        </Scrub>
+
+        <Scrub>
+          <h2>Our logs</h2>
+          <div>
+            <p>
+              Some events are sent to a private Discord channel, so we notice
+              when something breaks: a sign-in or someone leaving, a new name on
+              the leaderboard, a comparison, a card or video being made or
+              shared, a click on the star button, and errors. They hold the
+              GitHub username involved, the page, and for clicks your browser
+              and system, such as “Safari on iPhone”. If you’re not signed in,
+              they don’t say who you are. They never hold your IP address or
+              location.
+            </p>
+          </div>
+        </Scrub>
+
+        <Scrub>
+          <h2>Other companies</h2>
+          <div>
             <p>
               Videos are made in your own browser and never uploaded to us. The
               tool that makes them, Remotion, is told each time one is made: it

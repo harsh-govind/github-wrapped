@@ -1,4 +1,6 @@
 .next
 prisma/generated
+prisma/migrations
 pnpm-lock.yaml
 next-env.d.ts
+AGENTS.md

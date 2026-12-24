@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { ShareLink } from "@/components/share/share-link";
 import { useGuest } from "@/hooks/use-guest";
 
 export function GuestLinks() {
@@ -12,9 +13,7 @@ export function GuestLinks() {
       <Link href={`/${me}`} prefetch={false}>
         My recap
       </Link>
-      <Link href={`/${me}#share`} prefetch={false}>
-        Share on X
-      </Link>
+      <ShareLink login={me} />
     </>
   );
 }

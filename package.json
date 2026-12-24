@@ -1,6 +1,13 @@
 {
   "name": "github-recap",
   "version": "0.1.0",
+  "description": "Your year on GitHub as a short film, a video with sound and a card to share.",
+  "license": "MIT",
+  "homepage": "https://githubrecap.devs.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harsh-govind/github-recap.git"
+  },
   "private": true,
   "scripts": {
     "dev": "pnpm db:migrate && next dev",
@@ -49,5 +56,9 @@
     "tsx": "^4.23.16",
     "typescript": "^5"
   },
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@11.9.0"
 }

@@ -1,80 +1,133 @@
-# GitHub Recap
+<p align="center">
+  <img src="public/icons/icon.svg" width="72" alt="" />
+</p>
 
-Type a GitHub username and watch 2026 as a short film. Then scroll through the roadmap, badges and
-calendar, and share a card on X. Everyone
-looked up joins the leaderboard, and any two people can be compared.
+<h1 align="center">GitHub Recap</h1>
+
+<p align="center">
+  Your year on GitHub as a short film, a video with sound and a card to share.
+</p>
+
+<p align="center">
+  <a href="https://githubrecap.devs.dev">Website</a> ·
+  <a href="#run-it-yourself">Run it yourself</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+
+![The home page](docs/images/home.jpg)
+
+Type any GitHub username and watch its 2026. No sign-in needed.
 
 An independent project, not made by, endorsed by or affiliated with GitHub.
 
+## What it does
+
+- **Film**: thirteen 3D scenes you scroll through, one block for every day of the year.
+- **Video**: the same film as a 44-second MP4 with a soundtrack, made in the visitor's own browser.
+- **Card**: an image in five colours and two shapes, with a dialog that prepares the post for X.
+- **Compare**: any two people, round by round, and who was ahead when.
+- **Leaderboard**: by year, month, week and day, back to 2022, with a calendar of daily winners.
+- **Type and twin**: Night Owl or Marathoner? And who else had a year like yours?
+- **Live**: who is on the site right now, on a globe you can spin.
+- **Terminal**: `curl -L githubrecap.devs.dev/<username>` prints a recap as text.
+
+|                                                |                                                 |
+| ---------------------------------------------- | ----------------------------------------------- |
+| ![A scene from the film](docs/images/film.jpg) | ![Two people compared](docs/images/compare.jpg) |
+
+## Run it yourself
+
+You need Node 22 or newer and [pnpm](https://pnpm.io).
+
 ```sh
+git clone https://github.com/harsh-govind/github-recap.git
+cd github-recap
 pnpm install
-cp .env.example .env.local   # add your GitHub keys
-pnpm dev                     # http://localhost:3000
-pnpm test
+cp .env.example .env.local
+pnpm dev
 ```
 
-| Page | What it shows |
-| --- | --- |
-| `/` | One input beside the top 3 of 2026, then a live globe of visitors |
-| `/<username>` | The recap: a film driven by the scroll, then the card, roadmap, badges and stats |
-| `/<username>/card` | The card as a 1600×900 PNG. `?shape=tall` is 1080×1350 |
-| `/compare/<a>/<b>` | Two people round by round, and who was ahead when. `/card` is the image |
-| `/leaderboard` | The 2026 ranking, with a winners calendar. Also `/month`, `/week`, `/day` and `/2025` back to `/2022` |
-| `/policy` | Not affiliated with GitHub, what is stored and how to delete it |
+Open http://localhost:3000. It works with an empty `.env.local`: the database is a local file, created on
+first start. Fill in the rest when you need it.
 
-`curl -L githubrecap.devs.dev/<username>` prints the recap as text.
+| Setting                                    | What it's for                                                        |
+| ------------------------------------------ | -------------------------------------------------------------------- |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Signing in with GitHub                                               |
+| `BETTER_AUTH_SECRET`                       | Signs the session cookies. `openssl rand -base64 32` makes one       |
+| `GITHUB_TOKEN`                             | Raises GitHub's limits. A classic token with **no** scopes is enough |
+| `DATABASE_URL`, `DATABASE_AUTH_TOKEN`      | A hosted libSQL database, such as Turso. Empty means a local file    |
+| `DISCORD_WEBHOOK_URL`                      | Sends events and errors to a Discord channel. Empty means no logs    |
+| `SITE_URL`                                 | Only if the site runs somewhere other than its own domain            |
 
-## Going live
+### Commands
 
-The site lives at https://githubrecap.devs.dev, set in `lib/address.ts`. The host needs four settings,
-explained in `.env.example`: the live OAuth app's `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, a
-`GITHUB_TOKEN`, and a hosted database in `DATABASE_URL` (with `DATABASE_AUTH_TOKEN`).
+| Command                                      | What it does                                           |
+| -------------------------------------------- | ------------------------------------------------------ |
+| `pnpm dev`                                   | Updates the database and starts the site               |
+| `pnpm build`, `pnpm start`                   | Production build, then serve it                        |
+| `pnpm test`                                  | Unit tests, on a temporary database                    |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format` | Code checks                                            |
+| `pnpm db:migrate`                            | Applies new migrations                                 |
+| `pnpm db:seed`                               | Adds about 50 well-known developers to the leaderboard |
 
-## One year at a time
+## How it's built
 
-Everything covers 2026, set in `lib/edition.ts`; only the leaderboard goes back further, five years in all. When 2026 ends the leaderboard
-freezes with its final results. Change the number there to start the next edition.
+Next.js 16, React 19, TypeScript, Prisma 7 on libSQL, Better Auth, three.js and Remotion.
 
-## GitHub's logo
+```
+prisma/            schema, migrations and seed
+public/            logo, icons and sample cards
+src/app/           pages and routes, grouped by area
+src/components/    components, one folder per area
+src/constants/     every constant, *.constants.ts
+src/hooks/         shared React hooks
+src/lib/           logic, one folder per area
+src/types/         every type, *.types.ts
+```
 
-Their [brand rules](https://brand.github.com/foundations/logo) say not to recolour the logo, combine it
-with other artwork, use it as your own logo or suggest an affiliation. So it only appears unaltered in
-white or black, by itself, next to things that come from or link to GitHub.
+Good places to start reading:
 
-## Rules
+- **Recap** (`src/lib/recap`): loads a year and works out milestones, badges, scenes, type and twin.
+- **GitHub** (`src/lib/github`): the contribution calendar comes from GitHub's public HTML, because its API
+  needs a token. If GitHub changes that page, `calendar.ts` is what breaks. Everything else is optional, so
+  a recap still works when GitHub limits requests.
+- **Film** (`src/components/film`): `choreography.tsx` decides where every block and the camera go in each
+  scene. The page and the video share it.
+- **Video** (`src/components/video`, `src/lib/video`): Remotion in the browser. The soundtrack is generated
+  by code and cut to the same edit.
+- **Leaderboard** (`src/lib/leaderboard`): SQL over one row per person per day. Visits trigger the syncing, so
+  there is no scheduler.
+- **Live** (`src/lib/live`, `src/components/live`): open tabs check in every 20 seconds with a random id and
+  a time zone. No IP lookup.
 
-- Anyone can look up any public profile, and that person joins the leaderboard. Only people who sign in
-  also have their public commits saved. Signing in and leaving removes someone for good.
-- The most GitHub contributions in a period wins it. A tie shares the win.
-- It is the count on a person's profile, so private work is included only if they show it there. Those
-  numbers can't be checked by anyone else.
-- A result is final 12 hours after midnight UTC, when the day is over everywhere.
+### The rules of the leaderboard
 
-Opening a person on a day view lists the public commits found for them: default branches in their own
-repositories, their public organizations, and up to 8 projects they recently sent pull requests to.
+- Anyone looked up joins it. Signing in and choosing "Leave the leaderboard" removes someone for good.
+- The most GitHub contributions in a period wins it, and a tie shares the win.
+- It is the count on a person's profile. Private work is in it only if they chose to show it there, and
+  nobody else can check it.
+- A result is final 12 hours after midnight UTC.
 
-## How it works
+### The next edition
 
-- **Recap** (`lib/year.ts`, `lib/github.ts`): the calendar comes from GitHub's public HTML, because its
-  API needs a token. A GitHub redesign could break it (`getCalendar`). Everything else is optional, so
-  the page still works when GitHub limits requests.
-- **Film** (`components/film`, `lib/scenes.ts`): three.js, drawn live. One block per day; each scene says
-  which days light up and where the camera goes, and the last one folds them into the contribution graph.
-- **Scrolling** (`components/scrub.tsx`): each section gets `--p`, 0 to 1 as it scrolls into place, and the
-  styles turn that into movement. With reduced motion everything simply sits where it ends up.
-- **Video** (`components/video`, `lib/video.ts`): Remotion, rendered in the visitor's browser to an MP4. It
-  reuses the film's scene, and the soundtrack is generated by code and cut to the same edit, so there is no
-  licensed music. Remotion is free for individuals and companies of up to 3 people, and needs a
-  [paid licence](https://www.remotion.dev/docs/license) beyond that. It reports each render to Remotion.
-- **Card** (`app/[username]/card`): an image drawn on request, also used for link previews.
-- **Badges** (`lib/badges.ts`): one per family, showing the best tier. The seals are drawn from a formula
-  in `lib/seal.ts`, and higher tiers are finer.
-- **Leaderboard** (`lib/ranking.ts`, `lib/periods.ts`): SQL over a table of contributions per person per day.
-- **Sync** (`lib/sync.ts`): visiting the leaderboard fetches whatever is new and fills in the rest of the
-  year a page at a time. It resumes after rate limits and needs no scheduler.
-- **Live count and globe** (`lib/live.ts`, `components/live.tsx`, `components/globe.tsx`): each open tab checks
-  in every 20 seconds with a random id and its time zone, which is where its pin goes. No IP lookup and no
-  outside service. The globe is a 2D canvas; its dots come from Natural Earth and its places from the tz database.
-- **Sign-in** (`lib/auth.ts`, `app/auth`): GitHub OAuth with no scopes. The access token is used for the
-  first sync and never stored. "Leave the leaderboard" deletes everything held about a member
-  except their id, which keeps them from being listed again.
+Change `YEAR` in `src/constants/app.constants.ts`.
+
+## Hosting it
+
+Any host that runs Next.js works. On one without a lasting disk, such as Vercel, use a hosted libSQL
+database and run `pnpm db:migrate` with its address before each release. The live site's GitHub OAuth app
+needs the callback `https://<your domain>/auth/callback`.
+
+If you run your own copy, change `APP_HOST`, the name and the policy page: they describe this site.
+
+## Licences
+
+The code is [MIT](LICENSE). Two things in it are not covered:
+
+- **Remotion** is free for individuals and companies of up to three people, and needs a
+  [paid licence](https://www.remotion.dev/docs/license) beyond that. It is told about each video made.
+- **GitHub's name and logo** belong to GitHub. Follow their [brand rules](https://brand.github.com/foundations/logo).
+
+The map comes from [Natural Earth](https://www.naturalearthdata.com) and the places from the
+[tz database](https://www.iana.org/time-zones), both public domain. The fonts are Geist and Commit Mono, under
+the SIL Open Font License.

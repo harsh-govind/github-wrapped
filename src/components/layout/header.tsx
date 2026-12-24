@@ -7,6 +7,7 @@ import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/common/avatar";
 import { GuestLinks } from "@/components/guest/guest-links";
 import { Menu } from "@/components/layout/menu";
+import { ShareLink } from "@/components/share/share-link";
 import { StarCount } from "@/components/share/star-count";
 import { StarLink } from "@/components/share/star-link";
 import { leave, signIn, signOut } from "@/lib/auth/actions";
@@ -56,9 +57,7 @@ async function PersonalLinks() {
       <Link href={`/${me.login}`} prefetch={false}>
         My recap
       </Link>
-      <Link href={`/${me.login}#share`} prefetch={false}>
-        Share on X
-      </Link>
+      <ShareLink login={me.login} />
     </>
   );
 }
