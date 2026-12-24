@@ -14,7 +14,7 @@ pnpm test
 
 | Page | What it shows |
 | --- | --- |
-| `/` | One input, then who leads 2026 |
+| `/` | One input, with the top 3 of 2026 beside it |
 | `/<username>` | The recap: a film driven by the scroll, then the card, roadmap, badges and stats |
 | `/<username>/card` | The card as a 1600×900 PNG. `?shape=tall` is 1080×1350 |
 | `/leaderboard` | The 2026 ranking. Also `/month`, `/week` and `/day`, which has a winners calendar |

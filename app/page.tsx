@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -21,11 +20,14 @@ const NOTICES: Record<string, string> = {
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main>
-      <section className="scene hero">
-        <h1>Your {YEAR} <span>on GitHub.</span></h1>
-        <p className="lead">Type a username. Get a short film and a card to share.</p>
-        <Lookup />
-        <Suspense><Notice searchParams={searchParams} /></Suspense>
+      <section className="scene hero split">
+        <div>
+          <h1>Your {YEAR} <span>on GitHub.</span></h1>
+          <p className="lead">Type a username. Get a short film and a card to share.</p>
+          <Lookup />
+          <Suspense><Notice searchParams={searchParams} /></Suspense>
+        </div>
+        <Suspense><Leaders /></Suspense>
       </section>
 
       <Scrub className="gather" pinned>
@@ -33,11 +35,6 @@ export default function Home({ searchParams }: PageProps<"/">) {
           <h2>Every day you showed up, <span>in one short film.</span></h2>
           <Tiles />
         </div>
-      </Scrub>
-
-      <Scrub className="scene part ranks">
-        <h2>Who shipped <span>the most in {YEAR}.</span></h2>
-        <Suspense fallback={<p className="empty" role="status">Loading</p>}><Leaders /></Suspense>
       </Scrub>
     </main>
   );
@@ -51,26 +48,29 @@ async function Notice({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
 
 async function Leaders() {
   await connection();
-  const [{ items, total }, me] = await Promise.all([ranking("year", currentDay(), 1, 5), currentMember()]);
+  const [{ items }, me] = await Promise.all([ranking("year", currentDay(), 1, 3), currentMember()]);
   return (
-    <>
-      {total === 0 ? <p className="empty">Nobody has joined yet. The first place is open.</p> : (
-        <ol className="rows">
-          {items.map((row, i) => (
-            <li key={row.id} className="row" data-first={row.place === 1 || undefined} style={{ "--i": i } as CSSProperties}>
+    <aside className="top">
+      <h2>Top of {YEAR}</h2>
+      {items.length === 0 ? <p className="empty">Nobody has joined yet. The first place is open.</p> : (
+        <ol>
+          {items.map((row) => (
+            <li key={row.id} data-first={row.place === 1 || undefined}>
               <span className="row-place">{row.place}</span>
-              <Avatar id={row.id} size={32} />
-              <Link href={`/${row.login}`} prefetch={false}>{row.login}</Link>
-              <span className="row-score">{plural(row.count, "contribution")}</span>
+              <Avatar id={row.id} size={36} />
+              <span>
+                <Link href={`/${row.login}`} prefetch={false}>{row.login}</Link>
+                <small>{plural(row.count, "contribution")}</small>
+              </span>
             </li>
           ))}
         </ol>
       )}
       <p className="actions">
-        <Link className="button" href="/leaderboard">See everyone</Link>
+        <Link className="button quiet" href="/leaderboard">See the leaderboard</Link>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        {!me && <a className="button quiet" href="/auth/login"><GitHubMark size={16} /> Sign in to compete</a>}
+        {!me && <a className="button quiet" href="/auth/login"><GitHubMark size={16} /> Join</a>}
       </p>
-    </>
+    </aside>
   );
 }
