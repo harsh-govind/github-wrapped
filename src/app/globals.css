@@ -2501,6 +2501,7 @@ a.cell:not([aria-current]):hover {
   background: var(--field);
 }
 .share-dialog textarea {
+  field-sizing: content;
   width: 100%;
   padding: 0;
   border: 0;
