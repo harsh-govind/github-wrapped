@@ -82,12 +82,13 @@ export default function PolicyPage() {
           </div>
         </section>
 
-        <section>
-          <h2>Share cards</h2>
+        <section id="counting">
+          <h2>How the leaderboard counts</h2>
           <div>
             <p>
-              The QR code on a card holds the card’s numbers and a signature, so anyone can check they weren’t edited. We
-              don’t keep a copy of the card. Once you post one, it’s public, and we can’t take it back for you.
+              The most public commits wins, and a tie shares the win. Commits count on default branches in your own
+              repositories, your public organizations and projects you send pull requests to, on your local date. A
+              result is final 12 hours after midnight UTC.
             </p>
           </div>
         </section>

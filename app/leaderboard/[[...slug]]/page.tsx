@@ -16,7 +16,7 @@ import { isLoading, syncAll } from "@/lib/sync";
 
 type Props = PageProps<"/leaderboard/[[...slug]]">;
 
-const TABS: Record<Period, string> = { day: "Day", week: "Week", month: "Month", year: `All of ${YEAR}` };
+const TABS: Record<Period, string> = { day: "Day", week: "Week", month: "Month", year: String(YEAR) };
 const PAST: Record<Exclude<Period, "year">, string> = { day: "Every day’s winner", week: "Every week’s winner", month: "Every month’s winner" };
 
 export const metadata: Metadata = {
@@ -26,11 +26,8 @@ export const metadata: Metadata = {
 
 export default function LeaderboardPage(props: Props) {
   return (
-    <main className="rails board">
-      <header className="board-title">
-        <h1>Leaderboard</h1>
-        <p>The most public commits in {YEAR} wins. Everyone here signed in with GitHub to compete.</p>
-      </header>
+    <main className="rails board with-side">
+      <h1 className="sr-only">Leaderboard</h1>
       <Suspense fallback={<p className="empty" role="status">Loading the leaderboard</p>}><Board {...props} /></Suspense>
     </main>
   );
@@ -41,7 +38,7 @@ const pageOf = (value: string | string[] | undefined) => Math.max(1, Math.floor(
 async function Board({ params, searchParams }: Props) {
   await connection();
   const [{ slug = [] }, query] = await Promise.all([params, searchParams]);
-  const [period = "day", asked] = slug;
+  const [period = "year", asked] = slug;
   if (slug.length > 2 || !isPeriod(period) || (asked !== undefined && !isDay(asked))) notFound();
 
   const today = currentDay();
@@ -51,62 +48,60 @@ async function Board({ params, searchParams }: Props) {
 
   const me = await currentMember();
   const page = pageOf(query.page);
-  const past = pageOf(query.past);
-  const { from, to } = span(period, date);
+  const showPast = query.view === "winners" && period !== "year";
+  const { from } = span(period, date);
   after(() => syncAll(from));
 
   const [board, history, waiting] = await Promise.all([
-    ranking(period, date, page, period === "day" ? 10 : 25, me?.id),
-    period === "year" ? null : winners(period, past, 10),
+    ranking(period, date, page, period === "day" ? 5 : 10, me?.id),
+    showPast ? winners(period, page, 10) : null,
     me ? isLoading(me.id, from) : false,
   ]);
   const base = asked ? `/leaderboard/${period}/${asked}` : `/leaderboard/${period}`;
-  const link = (next: { page?: number; past?: number }) => {
-    const values = { page: next.page ?? page, past: next.past ?? past };
-    const text = new URLSearchParams(Object.entries(values).filter(([, n]) => n > 1).map(([k, n]) => [k, String(n)])).toString();
-    return text ? `${base}?${text}` : base;
+  const link = (to: number, view = showPast) => {
+    const query = new URLSearchParams({ ...(view ? { view: "winners" } : {}), ...(to > 1 ? { page: String(to) } : {}) }).toString();
+    return query ? `${base}?${query}` : base;
   };
   const earlier = step(period, date, -1);
   const later = step(period, date, 1);
-  const list = <Ranking period={period} date={date} board={board} me={me} waiting={waiting} pager={<Pager label="Ranking pages" page={board.page} pages={board.pages} href={(p) => link({ page: p })} />} />;
+  const list = <Ranking period={period} date={date} board={board} me={me} waiting={waiting} pager={<Pager label="Ranking pages" page={board.page} pages={board.pages} href={(p) => link(p)} />} />;
 
   return (
     <>
-      <nav className="tabs" aria-label="Period">
-        {PERIODS.map((p) => (
-          <Link key={p} href={p === "day" ? "/leaderboard" : `/leaderboard/${p}`} aria-current={p === period ? "page" : undefined}>{TABS[p]}</Link>
-        ))}
-      </nav>
+      <aside className="side">
+        <nav aria-label="Period">
+          {PERIODS.toReversed().map((p) => (
+            <Link key={p} href={p === "year" ? "/leaderboard" : `/leaderboard/${p}`} aria-current={p === period ? "page" : undefined}>{TABS[p]}</Link>
+          ))}
+        </nav>
+        <p>Most public commits wins. <Link href="/policy#counting">How it counts</Link></p>
+      </aside>
 
+      <div className="board-main">
       <div className="stepper">
-        <h2>{periodTitle(period, date)}</h2>
+        <h2>{showPast ? PAST[period] : period === "year" ? `${YEAR} leaderboard` : periodTitle(period, date)}</h2>
         {period !== "year" && (
           <span>
-            {earlier ? <Link href={`/leaderboard/${period}/${earlier}`} scroll={false}>Previous</Link> : <span>Previous</span>}
-            {later && later <= today ? <Link href={`/leaderboard/${period}/${later}`} scroll={false}>Next</Link> : <span>Next</span>}
+            {!showPast && (
+              <>
+                {earlier ? <Link href={`/leaderboard/${period}/${earlier}`} aria-label="Previous">←</Link> : <span aria-hidden="true">←</span>}
+                {later && later <= today ? <Link href={`/leaderboard/${period}/${later}`} aria-label="Next">→</Link> : <span aria-hidden="true">→</span>}
+              </>
+            )}
+            <Link href={link(1, !showPast)}>{showPast ? "Back to ranking" : "Past winners"}</Link>
           </span>
         )}
       </div>
 
-      {period === "day" ? (
-        <div className="day">
-          <Calendar date={date} today={today} />
-          <div>{list}</div>
-        </div>
-      ) : list}
-
-      {history && period !== "year" && (
-        <section className="block">
-          <div className="block-head"><h2>{PAST[period]}</h2>{history.total > 0 && <p>{plural(history.total, period)} so far</p>}</div>
+      {history && period !== "year" ? (
+        <>
           {history.total === 0 ? <p className="empty">No winners yet.</p> : <History period={period} items={history.items} />}
-          <Pager label="Winner pages" page={history.page} pages={history.pages} href={(p) => link({ past: p })} />
-        </section>
-      )}
-      <p className="fine">
-        Counts public commits on default branches, on each author’s local date: your own repositories, your public
-        organizations and projects you send pull requests to. A tie shares the win. A result is final 12 hours after
-        midnight UTC. {to > today ? `${period === "year" ? YEAR : `This ${period}`} is still running.` : ""}
-      </p>
+          <Pager label="Winner pages" page={history.page} pages={history.pages} href={(p) => link(p)} />
+        </>
+      ) : period === "day" ? (
+        <div className="day"><Calendar date={date} today={today} /><div>{list}</div></div>
+      ) : list}
+      </div>
     </>
   );
 }
@@ -150,7 +145,7 @@ function Place({ row, mine, pinned, period, commits }: PlaceProps) {
   const cells = (
     <>
       <span className="row-place">{number(row.place)}</span>
-      <Avatar id={row.id} size={36} />
+      <Avatar id={row.id} size={26} />
       <span className="row-name">
         <Link href={`/${row.login}`} prefetch={false}>{row.login}</Link>{mine && <em>you</em>}
       </span>
@@ -215,7 +210,7 @@ async function Calendar({ date, today }: { date: string; today: string }) {
               <span>{i + 1}</span>
               {winner && (
                 <>
-                  <span className="faces">{winner.people.slice(0, 2).map((person) => <Avatar key={person.id} id={person.id} size={32} />)}</span>
+                  <span className="faces">{winner.people.slice(0, 2).map((person) => <Avatar key={person.id} id={person.id} size={24} />)}</span>
                   <span className="cell-name">{winner.people.length > 2 ? `${winner.people.length} tied` : names}</span>
                   <b>{number(winner.commits)}</b>
                 </>
@@ -236,7 +231,7 @@ function History({ period, items }: { period: Exclude<Period, "year">; items: Wi
           <Link href={`/leaderboard/${period}/${winner.start}`} prefetch={false}>{periodTitle(period, winner.start)}</Link>
           <span className="past-people">
             {winner.people.slice(0, 3).map((person) => (
-              <span key={person.id}><Avatar id={person.id} size={28} /><Link href={`/${person.login}`} prefetch={false}>{person.login}</Link></span>
+              <span key={person.id}><Avatar id={person.id} size={24} /><Link href={`/${person.login}`} prefetch={false}>{person.login}</Link></span>
             ))}
             {winner.people.length > 3 && <span className="row-dim">and {winner.people.length - 3} more</span>}
             {!winner.over && <em>leading</em>}

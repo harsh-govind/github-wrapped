@@ -15,10 +15,9 @@ pnpm test
 | Page | What it shows |
 | --- | --- |
 | `/` | One input, and who leads this month |
-| `/<username>` | The film, share card, roadmap, badges, calendar and details |
+| `/<username>` | One scrolling page with a side menu: `#film`, `#card`, `#roadmap`, `#badges` and `#stats` |
 | `/<username>/card` | The card as a 1600×900 PNG. `?shape=tall` is 1080×1350 |
-| `/v/<code>` | Where a card's QR code leads: proof that its numbers are real |
-| `/leaderboard` | Winners by day, with a calendar. Also `/week`, `/month` and `/year` |
+| `/leaderboard` | The 2026 ranking. Also `/month`, `/week` and `/day`, which has a winners calendar |
 | `/policy` | Not affiliated with GitHub, what is stored and how to delete it |
 
 `curl -L githubrecap.devs.dev/<username>` prints the recap as text.
@@ -28,8 +27,6 @@ pnpm test
 The site lives at https://githubrecap.devs.dev, set in `lib/address.ts`. The host needs four settings,
 explained in `.env.example`: the live OAuth app's `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, a
 `GITHUB_TOKEN`, and a hosted database in `DATABASE_URL` (with `DATABASE_AUTH_TOKEN`).
-
-Cards made in development carry a `localhost` QR code, so only share ones from the live site.
 
 ## One year at a time
 
@@ -62,9 +59,7 @@ counts public commits, so the two numbers differ.
   the page still works when GitHub limits requests.
 - **Film** (`components/film`, `lib/scenes.ts`): three.js, drawn live. One block per day; each scene says
   which days light up and where the camera goes, and the last one folds them into the contribution graph.
-- **Card** (`app/[username]/[year]/card`, `lib/card.ts`): the QR code holds the numbers and a signature.
-  The signing key is made once and kept in the database, so **keep the database** or old cards stop
-  verifying.
+- **Card** (`app/[username]/card`): an image drawn on request, also used for link previews.
 - **Badges** (`lib/badges.ts`): one per family, showing the best tier. The seals are drawn from a formula
   in `lib/seal.ts`, and higher tiers are finer.
 - **Leaderboard** (`lib/ranking.ts`, `lib/periods.ts`): SQL over a table of commits per person per day.

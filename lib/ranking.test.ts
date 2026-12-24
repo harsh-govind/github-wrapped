@@ -8,7 +8,6 @@ process.env.DATABASE_URL = `file:${join(mkdtempSync(join(tmpdir(), "recap-")), "
 const { db } = await import("./db.ts");
 const { ranking, winners, raceRecord, dayCommits } = await import("./ranking.ts");
 const { span, step, periodTitle } = await import("./periods.ts");
-const { encodeCard, decodeCard } = await import("./card.ts");
 const { findBadges } = await import("./badges.ts");
 const { summarize } = await import("./milestones.ts");
 
@@ -80,16 +79,6 @@ test("winners of every past day, week and month", async () => {
   assert.deepEqual(await raceRecord("ADA"), { daysWon: 3, monthsWon: 0 });
   assert.equal(await raceRecord("nobody"), null);
   assert.equal((await dayCommits("2026-03-03", [1, 2], 5)).get(2)?.length, 5);
-});
-
-test("card codes round-trip and reject edits", async () => {
-  const card = { login: "ada", year: 2026, total: 5013, activeDays: 268, streak: 34, best: 105, issued: "2026-12-25" };
-  const code = await encodeCard(card);
-  assert.deepEqual(await decodeCard(code), card);
-  assert.ok(code.length < 60, code);
-  assert.equal(await decodeCard(code.replace("ada", "bob")), null);
-  assert.equal(await decodeCard(code.replace(".3v9.", ".3va.")), null);
-  for (const junk of ["", "x", "a.b.c", `${code}x`]) assert.equal(await decodeCard(junk), null);
 });
 
 test("badges show the best tier, when it was reached and what is next", () => {

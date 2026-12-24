@@ -2,14 +2,13 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
-import { Copy } from "@/components/copy";
 import { Frame } from "@/components/frame";
+import { GitHubMark } from "@/components/github-mark";
 import { Lookup } from "@/components/lookup";
+import { currentMember } from "@/lib/auth";
 import { plural } from "@/lib/dates";
 import { currentDay, YEAR } from "@/lib/edition";
-import { periodTitle } from "@/lib/periods";
 import { ranking } from "@/lib/ranking";
-import { siteUrl } from "@/lib/site";
 
 const NOTICES: Record<string, string> = {
   cancelled: "Sign-in was cancelled. Nothing was saved.",
@@ -19,16 +18,17 @@ const NOTICES: Record<string, string> = {
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <main className="rails">
-      <section className="hero">
+    <main className="rails home">
+      <section>
         <Suspense><Notice searchParams={searchParams} /></Suspense>
-        <h1>Watch your <em>{YEAR}</em> on GitHub</h1>
-        <p className="lead">Type a username. Get a short film, your milestones, badges and a card made for X.</p>
+        <h1>Your <em>{YEAR}</em> on GitHub</h1>
+        <p className="lead">Type a username. Get a short film and a card to share.</p>
         <Frame><Lookup /></Frame>
-        <p className="divider"><span>or from your terminal</span></p>
-        <Suspense fallback={<div className="command" />}><Command /></Suspense>
       </section>
-      <Suspense><Leaders /></Suspense>
+      <section>
+        <div className="block-head"><h2>{YEAR} leaderboard</h2><Link href="/leaderboard">See all</Link></div>
+        <Suspense fallback={<p className="empty" role="status">Loading</p>}><Leaders /></Suspense>
+      </section>
     </main>
   );
 }
@@ -39,38 +39,25 @@ async function Notice({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   return text ? <p className="notice" role="alert">{text}</p> : null;
 }
 
-async function Command() {
-  const url = await siteUrl();
-  // Without a scheme curl starts on http, so it has to be told to follow the redirect to https.
-  const command = `curl ${url.startsWith("https:") ? "-L " : ""}${url.replace(/^https?:\/\//, "")}/`;
-  return <div className="command"><code>{command}<b>torvalds</b></code><Copy text={`${command}torvalds`} /></div>;
-}
-
 async function Leaders() {
   await connection();
-  const month = currentDay();
-  const { items, total } = await ranking("month", month, 1, 5);
+  const [{ items, total }, me] = await Promise.all([ranking("year", currentDay(), 1, 5), currentMember()]);
   return (
-    <section className="block">
-      <div className="block-head">
-        <h2>Leading {periodTitle("month", month)}</h2>
-        <Link href="/leaderboard">See the leaderboard</Link>
-      </div>
-      {total === 0 ? (
-        <p className="empty">Nobody has joined yet. Sign in and the first place is yours.</p>
-      ) : (
+    <>
+      {total === 0 ? <p className="empty">Nobody has joined yet. The first place is open.</p> : (
         <ol className="rows">
           {items.map((row) => (
-            <li key={row.id} className="row">
+            <li key={row.id} className="row" data-first={row.place === 1 || undefined}>
               <span className="row-place">{row.place}</span>
-              <Avatar id={row.id} size={36} />
+              <Avatar id={row.id} size={26} />
               <Link href={`/${row.login}`} prefetch={false}>{row.login}</Link>
-              <span className="row-dim">{plural(row.daysWon, "day")} won</span>
               <span className="row-score">{plural(row.commits, "commit")}</span>
             </li>
           ))}
         </ol>
       )}
-    </section>
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      {!me && <p className="sign-in"><a className="button quiet" href="/auth/login"><GitHubMark size={16} /> Sign in to compete</a></p>}
+    </>
   );
 }

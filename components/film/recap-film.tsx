@@ -67,7 +67,7 @@ export function RecapFilm({ scenes, offset, levels, counts, hours }: Props) {
         <p className="film-line">{scene.line}</p>
         {index === last && scene.id === "grid" && (
           <p className="film-end">
-            <a className="button" href="#share">Get the card</a>
+            <a className="button" href="#card">Get the card</a>
             <button type="button" className="button quiet" onClick={() => go(0)}>Watch again</button>
           </p>
         )}
@@ -88,7 +88,7 @@ export function RecapFilm({ scenes, offset, levels, counts, hours }: Props) {
           ))}
         </ol>
         {!still && index < last && <button type="button" onClick={() => setHeld(!held)}>{held ? "Play" : "Pause"}</button>}
-        {index < last && <a href="#share">Skip</a>}
+        {index < last && <a href="#card">Skip</a>}
       </div>
     </section>
   );

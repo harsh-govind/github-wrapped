@@ -1,11 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { encode } from "uqr";
 import { HOST } from "@/lib/address";
-import { siteOrigin } from "@/lib/auth";
-import { encodeCard } from "@/lib/card";
-import { dayOf, daysInYear, longDate, number, plural, weekday } from "@/lib/dates";
+import { daysInYear, longDate, number, plural, weekday } from "@/lib/dates";
 import { FIRST_DAY } from "@/lib/edition";
 import { GITHUB_MARK } from "@/lib/github-mark";
 import { GREEN, LEVELS } from "@/lib/palette";
@@ -30,12 +27,6 @@ export async function GET(request: Request, { params }: RouteContext<"/[username
     asset("instrument-serif-latin-400-normal.woff"), asset("geist-sans-latin-400-normal.woff"),
     asset("geist-sans-latin-500-normal.woff"), asset("commit-mono-latin-400-normal.woff"),
   ]);
-  const code = await encodeCard({
-    login: profile.login, year, total: stats.total, activeDays: stats.activeDays,
-    streak: stats.streak?.days ?? 0, best: stats.busiestDay?.count ?? 0, issued: dayOf(Date.now()),
-  });
-  const verify = `${siteOrigin(request)}/v/${code}`;
-
   const facts: [string, string, string?][] = [
     ["Longest streak", plural(stats.streak?.days ?? 0, "day")],
     ["Active days", `${stats.activeDays} of ${stats.daysSoFar}`],
@@ -46,13 +37,11 @@ export async function GET(request: Request, { params }: RouteContext<"/[username
   const [width, height] = tall ? [1080, 1350] : [1600, 900];
   const pad = tall ? 76 : 84;
   const inner = width - pad * 2;
-  const codeSize = tall ? 176 : 164;
   // The graph is as wide as the space allows, and seven rows of the same squares tall.
   const weeks = Math.ceil((daysInYear(year) + weekday(FIRST_DAY)) / 7);
-  const graphWidth = tall ? inner : inner - codeSize - 40;
-  const graphHeight = (graphWidth * 70) / (weeks * 10);
+  const graphHeight = (inner * 70) / (weeks * 10);
   const graph = (
-    <svg width={graphWidth} height={graphHeight} viewBox={`0 0 ${weeks * 10} 70`}>
+    <svg width={inner} height={graphHeight} viewBox={`0 0 ${weeks * 10} 70`}>
       {Array.from({ length: daysInYear(year) }, (_, i) => {
         const slot = i + weekday(FIRST_DAY);
         return (
@@ -100,7 +89,6 @@ export async function GET(request: Request, { params }: RouteContext<"/[username
       ))}
     </div>
   );
-  const proof = <Code text={verify} size={codeSize} />;
   // The image renderer lays out fragments as rows, so each shape is one column of its own.
   const column = { display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", padding: pad } as const;
 
@@ -111,7 +99,7 @@ export async function GET(request: Request, { params }: RouteContext<"/[username
         {tall ? (
           <div style={column}>
             {person}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>{total}{proof}</div>
+            {total}
             {list}
             {graph}
           </div>
@@ -119,7 +107,7 @@ export async function GET(request: Request, { params }: RouteContext<"/[username
           <div style={column}>
             {person}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>{total}{list}</div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>{graph}{proof}</div>
+            {graph}
           </div>
         )}
       </div>
@@ -134,19 +122,6 @@ export async function GET(request: Request, { params }: RouteContext<"/[username
         { name: "Commit Mono", data: mono, weight: 400 },
       ],
     },
-  );
-}
-
-/** Dark on light, because many phone cameras won't read an inverted code. */
-function Code({ text, size }: { text: string; size: number }) {
-  const { data, size: modules } = encode(text, { ecc: "L", border: 2 });
-  let path = "";
-  data.forEach((row, y) => row.forEach((on, x) => { if (on) path += `M${x} ${y}h1v1h-1z`; }));
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${modules} ${modules}`} shapeRendering="crispEdges">
-      <rect width={modules} height={modules} fill="#f4f4f5" />
-      <path d={path} fill="#08080a" />
-    </svg>
   );
 }
 

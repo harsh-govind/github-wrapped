@@ -1,7 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+/** Pages that look like usernames but aren't. */
+const PAGES = new Set(["/leaderboard", "/policy"]);
+
 /** `curl site/torvalds` gets the recap as text; browsers get the page. */
 export function proxy(request: NextRequest) {
+  if (PAGES.has(request.nextUrl.pathname)) return NextResponse.next();
   return NextResponse.rewrite(new URL(`/api/recap${request.nextUrl.pathname}`, request.url));
 }
 

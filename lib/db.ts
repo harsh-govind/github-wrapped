@@ -39,7 +39,6 @@ const SCHEMA = [
   `insert into daily (member_id, day, commits)
     select member_id, day, count(*) from commits
     where not exists (select 1 from daily) group by member_id, day`,
-  `create table if not exists settings (key text primary key, value text not null)`,
   `create table if not exists sessions (
     token_hash text primary key,
     member_id integer not null references members(id) on delete cascade,
