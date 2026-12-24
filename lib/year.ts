@@ -43,7 +43,7 @@ export const loadYear = cache(async (username: string): Promise<YearResult> => {
   // Everything but the calendar is optional: the page still works when search is limited.
   const known: Profile = profile.ok
     ? profile.data
-    : { login: username, name: username, avatar: `https://github.com/${login}.png`, kind: "User", createdAt: null };
+    : { id: null, login: username, name: username, avatar: `https://github.com/${login}.png`, kind: "User", createdAt: null };
   const days = calendar.data;
   const parts = {
     profile: known, pulls,

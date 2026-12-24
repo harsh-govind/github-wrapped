@@ -5,25 +5,24 @@ import { after, connection } from "next/server";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
 import { Calendar } from "@/components/calendar";
-import { GitHubMark } from "@/components/github-mark";
 import { Pager } from "@/components/pager";
 import { Refresher } from "@/components/refresher";
 import { Scrub } from "@/components/scrub";
 import { currentMember } from "@/lib/auth";
 import { addDays, isDay, longDate, number, plural } from "@/lib/dates";
-import { currentDay, FIRST_DAY, LAST_DAY, YEAR } from "@/lib/edition";
+import { currentDay, YEAR, YEARS, yearOf, yearSpan } from "@/lib/edition";
 import { PERIODS, isPeriod, periodTitle, span, step, type Period } from "@/lib/periods";
 import { dayCommits, latestDay, ranking, winners, type DayCommit, type Person, type Row, type Winner } from "@/lib/ranking";
-import { isLoading, syncAll } from "@/lib/sync";
+import { isLoading, missingFrom, syncAll, syncPast } from "@/lib/sync";
 
 type Props = PageProps<"/leaderboard/[[...slug]]">;
 
-const TABS: Record<Period, string> = { day: "Day", week: "Week", month: "Month", year: String(YEAR) };
+const TABS: Record<Period, string> = { day: "Day", week: "Week", month: "Month", year: "Year" };
 const PAST: Record<Exclude<Period, "year">, string> = { day: "Every day so far.", week: "Every week so far.", month: "Every month so far." };
 
 export const metadata: Metadata = {
   title: "Leaderboard",
-  description: `Who made the most GitHub contributions each day, week and month of ${YEAR}.`,
+  description: `Who made the most GitHub contributions each day, week, month and year, from ${YEARS.at(-1)} to ${YEAR}.`,
 };
 
 export default function LeaderboardPage(props: Props) {
@@ -39,27 +38,31 @@ const pageOf = (value: string | string[] | undefined) => Math.max(1, Math.floor(
 async function Board({ params, searchParams }: Props) {
   await connection();
   const [{ slug = [] }, query] = await Promise.all([params, searchParams]);
-  const [period = "year", asked] = slug;
+  const today = currentDay();
+  // "/leaderboard/2025" is that whole year; anything else is a period, with a day inside it.
+  const wholeYear = slug.length === 1 && YEARS.some((year) => String(year) === slug[0]);
+  const [period = "year", asked] = wholeYear ? ["year", yearSpan(Number(slug[0])).to] : slug;
   if (slug.length > 2 || !isPeriod(period) || (asked !== undefined && !isDay(asked))) notFound();
 
-  const today = currentDay();
-  const date = asked ?? (period === "day" ? await latestDay() : today);
+  const date = asked ?? (period === "day" ? await latestDay(YEAR, today) : today);
+  const year = yearOf(date);
   // Tomorrow has already begun for people east of UTC.
-  if (date > addDays(today, 1) || date < FIRST_DAY || date > LAST_DAY) notFound();
+  if (!YEARS.includes(year) || (date > addDays(today, 1) && !(wholeYear && year === YEAR))) notFound();
 
   const me = await currentMember();
   const page = pageOf(query.page);
   const past = pageOf(query.past);
   const { from } = span(period, date);
-  after(() => syncAll(from));
+  after(() => (year === YEAR ? syncAll(from) : syncPast(year)));
 
-  const [board, history, waiting, daily] = await Promise.all([
+  const [board, history, waiting, missing, daily] = await Promise.all([
     ranking(period, date, page, 10, me?.id),
-    period === "year" ? null : winners(period, past, 7),
+    period === "year" ? null : winners(period, past, 7, yearSpan(year)),
     me ? isLoading(me.id) : false,
-    winners("day", 1, 366),
+    missingFrom(year),
+    winners("day", 1, 366, yearSpan(year)),
   ]);
-  const base = asked ? `/leaderboard/${period}/${asked}` : `/leaderboard/${period}`;
+  const base = wholeYear ? `/leaderboard/${year}` : asked ? `/leaderboard/${period}/${asked}` : `/leaderboard/${period}`;
   const link = (next: { page?: number; past?: number }) => {
     const values = Object.entries({ page, past, ...next }).filter(([, n]) => n > 1).map(([key, n]) => [key, String(n)]);
     return values.length ? `${base}?${new URLSearchParams(values)}` : base;
@@ -69,8 +72,16 @@ async function Board({ params, searchParams }: Props) {
   ]));
   const earlier = step(period, date, -1);
   const later = step(period, date, 1);
-  const list = <Ranking period={period} date={date} board={board} me={me} waiting={waiting} pager={<Pager label="Ranking pages" page={board.page} pages={board.pages} href={(p) => link({ page: p })} />} />;
-  const when = { year: `in ${YEAR}`, month: `in ${periodTitle("month", date)}`, week: periodTitle("week", date), day: `on ${longDate(date)}` }[period];
+  const tab = (p: Period) => {
+    if (p === "year") return year === YEAR ? "/leaderboard" : `/leaderboard/${year}`;
+    return year === YEAR ? `/leaderboard/${p}` : `/leaderboard/${p}/${yearSpan(year).to}`;
+  };
+  const list = <Ranking missing={missing} period={period} date={date} board={board} me={me} waiting={waiting} pager={<Pager label="Ranking pages" page={board.page} pages={board.pages} href={(p) => link({ page: p })} />} />;
+  const of = year === YEAR ? "" : `, ${year}`; // months and days are this year's unless they say otherwise
+  const when = {
+    year: `in ${year}`, month: `in ${periodTitle("month", date)}${of.replace(",", "")}`,
+    week: `${periodTitle("week", date)}${of}`, day: `on ${longDate(date)}${of}`,
+  }[period];
 
   return (
     <>
@@ -80,7 +91,7 @@ async function Board({ params, searchParams }: Props) {
         <div className="board-bar">
           <nav aria-label="Period">
             {PERIODS.toReversed().map((p) => (
-              <Link key={p} href={p === "year" ? "/leaderboard" : `/leaderboard/${p}`} aria-current={p === period ? "page" : undefined}>{TABS[p]}</Link>
+              <Link key={p} href={tab(p)} aria-current={p === period ? "page" : undefined}>{TABS[p]}</Link>
             ))}
           </nav>
           {period !== "year" && (
@@ -89,7 +100,11 @@ async function Board({ params, searchParams }: Props) {
               {later && later <= today ? <Link href={`/leaderboard/${period}/${later}`} scroll={false} aria-label="Next">→</Link> : <span aria-hidden="true">→</span>}
             </span>
           )}
-          <p>GitHub contributions. <Link href="/policy#counting">How it counts</Link></p>
+          <nav className="years" aria-label="Year">
+            {YEARS.map((y) => (
+              <Link key={y} href={y === YEAR ? "/leaderboard" : `/leaderboard/${y}`} aria-current={y === year ? "page" : undefined}>{y}</Link>
+            ))}
+          </nav>
         </div>
       </header>
 
@@ -107,22 +122,21 @@ async function Board({ params, searchParams }: Props) {
 }
 
 type RankingProps = {
-  period: Period; date: string; me: Person | null; waiting: boolean; pager: ReactNode;
+  period: Period; date: string; me: Person | null; waiting: boolean; missing: number; pager: ReactNode;
   board: Awaited<ReturnType<typeof ranking>>;
 };
 
-async function Ranking({ period, date, board, me, waiting, pager }: RankingProps) {
+async function Ranking({ period, date, board, me, waiting, missing, pager }: RankingProps) {
   const pinned = board.me && !board.items.includes(board.me) ? board.me : null;
   const rows = pinned ? [...board.items, pinned] : board.items;
   const commits = period === "day" ? await dayCommits(date, rows.map((row) => row.id), 20) : null;
   return (
     <>
       {waiting && <p className="notice" role="status">Fetching your contributions from GitHub. This page updates by itself.<Refresher /></p>}
+      {!waiting && missing > 0 && <p className="notice" role="status">Still fetching this year for {plural(missing, "person", "people")}. This page updates by itself.<Refresher /></p>}
       {board.total === 0 ? (
         <p className="empty">
-          No contributions {period === "year" ? "yet" : "here"}.{" "}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          {!me && <><a href="/auth/login">Sign in</a> to be the first.</>}
+          No contributions {period === "year" ? "yet" : "here"}.
         </p>
       ) : (
         <ol className="rows">
@@ -132,8 +146,10 @@ async function Ranking({ period, date, board, me, waiting, pager }: RankingProps
         </ol>
       )}
       {pager}
-      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      {!me && board.total > 0 && <p className="sign-in"><a className="button quiet" href="/auth/login"><GitHubMark /> Sign in to join</a></p>}
+      <p className="board-foot">
+        <Link className="button quiet" href="/#profile">Add someone</Link>
+        <span>Everyone looked up here is listed, by GitHub contributions. <Link href="/policy#counting">How it counts</Link></span>
+      </p>
     </>
   );
 }

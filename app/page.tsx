@@ -2,11 +2,11 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
-import { GitHubMark } from "@/components/github-mark";
+import { CompareForm } from "@/components/compare-form";
 import { Lookup } from "@/components/lookup";
+import { World } from "@/components/world";
 import { Scrub } from "@/components/scrub";
 import { Tiles } from "@/components/tiles";
-import { currentMember } from "@/lib/auth";
 import { number } from "@/lib/dates";
 import { currentDay, YEAR } from "@/lib/edition";
 import { ranking } from "@/lib/ranking";
@@ -30,11 +30,18 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <Suspense><Leaders /></Suspense>
       </section>
 
+      <World />
+
       <Scrub className="gather" pinned>
         <div className="scene pin">
           <h2>Every day you showed up, <span>in one short film.</span></h2>
           <Tiles />
         </div>
+      </Scrub>
+
+      <Scrub className="scene versus">
+        <h2>Your year <span>against anyone’s.</span></h2>
+        <CompareForm />
       </Scrub>
     </main>
   );
@@ -48,7 +55,7 @@ async function Notice({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
 
 async function Leaders() {
   await connection();
-  const [{ items }, me] = await Promise.all([ranking("year", currentDay(), 1, 3), currentMember()]);
+  const { items } = await ranking("year", currentDay(), 1, 3);
   return (
     <aside className="winners" aria-label={`Top of ${YEAR}`}>
       <ol>
@@ -63,7 +70,7 @@ async function Leaders() {
                   <strong>{row.login}</strong>
                 </Link>
               ) : (
-                <a href={me ? "/leaderboard" : "/auth/login"}><span className="vacant" /><strong>Open spot</strong></a>
+                <a href="#profile"><span className="vacant" /><strong>Open spot</strong></a>
               )}
               <div>
                 <b>{row?.place ?? i + 1}</b>
@@ -75,8 +82,6 @@ async function Leaders() {
       </ol>
       <p className="actions">
         <Link className="button quiet" href="/leaderboard">See the leaderboard</Link>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        {!me && <a className="button quiet" href="/auth/login"><GitHubMark size={16} /> Join</a>}
       </p>
     </aside>
   );

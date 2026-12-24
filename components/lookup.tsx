@@ -25,7 +25,7 @@ export function Lookup({ autoFocus }: { autoFocus?: boolean }) {
         </span>
       </label>
       <p id="profile-help" role={state ? "alert" : undefined} data-error={state ? true : undefined}>
-        {state?.error ?? "Any public profile works. You don’t need to sign in."}
+        {state?.error ?? "Any public profile works. It joins the leaderboard too."}
       </p>
       <button className="button wide" disabled={pending}>{pending ? `Reading ${YEAR}` : `Play my ${YEAR}`}</button>
     </form>

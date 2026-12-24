@@ -6,7 +6,7 @@ import { beforeEach, test } from "node:test";
 
 process.env.DATABASE_URL = `file:${join(mkdtempSync(join(tmpdir(), "recap-")), "test.db")}`;
 const { db } = await import("./db.ts");
-const { covers, isLoading, syncAll } = await import("./sync.ts");
+const { covers, isLoading, missingFrom, recordPerson, syncAll, syncPast } = await import("./sync.ts");
 const { addDays, dayOf } = await import("./dates.ts");
 
 type Commit = { sha: string; at: string };
@@ -18,7 +18,8 @@ let searches = 0;
 globalThis.fetch = (async (input: string) => {
   const url = new URL(input);
   if (url.pathname.endsWith("/contributions")) {
-    return new Response(`<td data-date="2026-01-05" id="d1" data-level="2"></td><td data-date="2026-01-06" id="d2" data-level="0"></td>
+    const year = url.searchParams.get("from")!.slice(0, 4);
+    return new Response(`<td data-date="${year}-01-05" id="d1" data-level="2"></td><td data-date="${year}-01-06" id="d2" data-level="0"></td>
       <tool-tip for="d1">1,204 contributions on January 5th.</tool-tip><tool-tip for="d2">No contributions on January 6th.</tool-tip>`);
   }
   if (url.pathname.endsWith("/orgs")) return Response.json([{ login: "acme" }]);
@@ -49,8 +50,8 @@ const member = async () => (await (await db()).execute("select * from members"))
 beforeEach(async () => {
   remote = []; failAfter = Infinity; searches = 0;
   await (await db()).batch([
-    "delete from commits", "delete from contributions", "delete from calendars", "delete from members",
-    "insert into members (id, login, name, joined_at) values (1, 'ada', 'Ada', 0)",
+    "delete from commits", "delete from past_years", "delete from hidden", "delete from contributions", "delete from calendars", "delete from members",
+    "insert into members (id, login, name, joined_at) values (1, 'ada', 'Ada', 1)",
   ], "write");
 });
 
@@ -97,4 +98,31 @@ test("contributions come from the calendar, whatever the commits say", async () 
   const { rows: counts } = await (await db()).execute("select day, count from contributions");
   assert.deepEqual(counts.map((r) => [r.day, r.count]), [["2026-01-05", 1204]]);
   assert.equal(await isLoading(1), false);
+});
+
+test("looking someone up lists them, without reading their commits", async () => {
+  const bob = { id: 2, login: "bob", name: "Bob" };
+  await recordPerson(bob, [{ date: "2026-02-01", count: 3 }, { date: "2026-02-02", count: 0 }]);
+  await recordPerson(bob, [{ date: "2026-02-01", count: 1 }]); // an older copy, straight after
+  assert.equal((await (await db()).execute("select sum(count) as n from contributions where member_id = 2")).rows[0].n, 3);
+  await (await db()).execute("update calendars set read_at = 0");
+  await recordPerson({ ...bob, login: "bobby" }, [{ date: "2026-02-01", count: 4 }]);
+  await syncAll(addDays(today, -10));
+  const client = await db();
+  const { rows: counts } = await client.execute("select m.login, c.day, c.count from contributions c join members m on m.id = c.member_id where m.id = 2");
+  assert.deepEqual(counts.map((r) => [r.login, r.day, r.count]), [["bobby", "2026-02-01", 4]]);
+  assert.equal((await client.execute("select 1 from commits where member_id = 2")).rows.length, 0);
+
+  await client.execute("insert into hidden (id) values (3)");
+  await recordPerson({ id: 3, login: "cyd", name: "Cyd" }, [{ date: "2026-02-01", count: 9 }]);
+  assert.equal((await client.execute("select 1 from members where id = 3")).rows.length, 0);
+});
+
+test("finished years are read once and survive a sync of this one", async () => {
+  assert.equal(await missingFrom(2025), 1);
+  await syncPast(2023);
+  assert.deepEqual([await missingFrom(2025), await missingFrom(2022)], [0, 0]);
+  await syncAll(addDays(today, -10));
+  const { rows: years } = await (await db()).execute("select substr(day, 1, 4) as year, sum(count) as n from contributions group by year order by year");
+  assert.deepEqual(years.map((r) => [r.year, r.n]), ["2022", "2023", "2024", "2025", "2026"].map((year) => [year, 1204]));
 });

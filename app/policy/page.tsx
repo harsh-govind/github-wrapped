@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Scrub } from "@/components/scrub";
-import { YEAR } from "@/lib/edition";
+import { YEAR, YEARS } from "@/lib/edition";
 
 export const metadata: Metadata = {
   title: "Policy",
@@ -35,7 +35,12 @@ export default function PolicyPage() {
             <p>
               We ask GitHub for that profile’s public {YEAR} activity: the contribution calendar, public commits, pull
               requests, issues and repositories. The result stays in a temporary cache for up to a day, so the page
-              loads faster next time. Nothing about the person is added to our database.
+              loads faster next time.
+            </p>
+            <p>
+              That person also joins the public leaderboard, whoever looked them up. For them we keep their GitHub id,
+              username, display name, when their recap was last opened, and how many contributions GitHub shows for each
+              day since {YEARS.at(-1)}. We don’t keep who looked.
             </p>
             <p>
               GitHub’s contribution count can include private work if the person chose to show it on their profile. We
@@ -47,7 +52,7 @@ export default function PolicyPage() {
         <Scrub>
           <h2>When you sign in</h2>
           <div>
-            <p>Signing in puts you on the public leaderboard. We ask GitHub for no permissions beyond who you are, and we keep:</p>
+            <p>Signing in puts you on the public leaderboard and marks your place in it. We ask GitHub for no permissions beyond who you are, and we keep:</p>
             <ul>
               <li>your GitHub id, username and display name</li>
               <li>how many contributions GitHub shows for you on each day</li>
@@ -63,12 +68,25 @@ export default function PolicyPage() {
         </Scrub>
 
         <Scrub>
-          <h2>Deleting your data</h2>
+          <h2>Getting off the leaderboard</h2>
           <div>
             <p>
-              Open the menu with your username and choose “Leave the leaderboard”. That deletes everything in the list
-              above straight away, including your wins. You can also remove this app’s access in your GitHub settings,
+              If someone else looked you up, sign in first, so we know it’s you. Then open the menu with your username and
+              choose “Leave the leaderboard”. That deletes everything above straight away, including your wins. We keep
+              only your GitHub id, so that looking you up again doesn’t add you back. You can also remove this app’s access in your GitHub settings,
               under Applications.
+            </p>
+          </div>
+        </Scrub>
+
+        <Scrub>
+          <h2>The live count and the globe</h2>
+          <div>
+            <p>
+              While a page is open, it tells us every 20 seconds that someone is there, which recap is open, and your
+              device’s time zone. The time zone is where the dot on the globe comes from: “Asia/Kolkata” is a dot in
+              India, wherever in India you are. We don’t look up your location or keep your IP address. It is tied to a
+              random number that lasts until you close the tab, not to your account, and is deleted after a week.
             </p>
           </div>
         </Scrub>

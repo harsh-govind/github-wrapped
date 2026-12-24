@@ -17,6 +17,7 @@ export function Header() {
         <Link href="/" className="wordmark">GitHub <b>Recap</b></Link>
         <nav>
           <Link href="/leaderboard">Leaderboard</Link>
+          <Link href="/compare" className="wide-only">Compare</Link>
           <Suspense><Account /></Suspense>
         </nav>
       </div>
@@ -42,7 +43,7 @@ async function Account() {
     <>
       <span className="nav-links">{links}</span>
       <Menu label={<><Avatar id={me.id} size={24} /> <span>{me.login}</span></>}>
-        <span className="menu-links">{links}</span>
+        <span className="menu-links">{links}<Link href="/compare">Compare</Link></span>
         <form action={signOut}><button>Sign out</button></form>
         <form action={leave}><LeaveButton /></form>
       </Menu>

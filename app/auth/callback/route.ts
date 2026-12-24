@@ -43,12 +43,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/?signin=failed`);
   }
 
-  await (await db()).execute({
+  await (await db()).batch([{ sql: "delete from hidden where id = ?", args: [user.id] }, {
     sql: `insert into members (id, login, name, joined_at) values (?, ?, ?, ?)
           on conflict (id) do update set login = excluded.login, name = excluded.name,
+            joined_at = case when joined_at = 0 then excluded.joined_at else joined_at end,
             scope_at = case when login = excluded.login then scope_at else 0 end`,
     args: [user.id, user.login, user.name?.trim() || user.login, Date.now()],
-  });
+  }], "write");
   await startSession(user.id, origin.startsWith("https:"));
 
   // The access token is used for this first sync and then forgotten; it is never stored.

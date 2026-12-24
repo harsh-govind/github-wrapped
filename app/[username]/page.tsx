@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import { after } from "next/server";
 import { Bars } from "@/components/bars";
 import { GitHubMark } from "@/components/github-mark";
 import { RecapFilm } from "@/components/film/recap-film";
@@ -17,6 +18,7 @@ import { findBadges, type Badge } from "@/lib/badges";
 import { longDate, number, plural, weekday } from "@/lib/dates";
 import { FIRST_DAY, YEAR } from "@/lib/edition";
 import { raceRecord } from "@/lib/ranking";
+import { recordPerson, syncPast } from "@/lib/sync";
 import { FAMILIES, findScenes, languageRows, top } from "@/lib/scenes";
 import { loadYear, type Year, type YearResult } from "@/lib/year";
 
@@ -53,6 +55,13 @@ export default async function RecapPage({ params }: Props) {
   const data = result.data;
   const { profile, year, days, milestones, commits, stats } = data;
   const [race, me] = await Promise.all([raceRecord(profile.login), currentMember()]);
+  const { id, login, name, kind } = profile;
+  if (id !== null && kind === "User") {
+    after(async () => {
+      await recordPerson({ id, login, name }, days);
+      await syncPast();
+    });
+  }
   const badges = findBadges({ login: profile.login, race, ...data });
   const page = `/${profile.login}`;
 
@@ -120,8 +129,7 @@ export default async function RecapPage({ params }: Props) {
         <h2>Now see <span>where you rank.</span></h2>
         <p>
           <Link className="button" href="/leaderboard">{year} leaderboard</Link>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          {!me && <a className="button quiet" href="/auth/login"><GitHubMark size={16} /> Sign in to compete</a>}
+          <Link className="button quiet" href={`/compare?with=${profile.login}`}>Compare with someone</Link>
         </p>
       </Scrub>
     </main>

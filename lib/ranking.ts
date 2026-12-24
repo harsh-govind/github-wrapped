@@ -1,6 +1,6 @@
 import { addDays, dayOf, isOver } from "./dates.ts";
 import { db } from "./db.ts";
-import { currentDay, FIRST_DAY, LAST_DAY } from "./edition.ts";
+import { FIRST_DAY, LAST_DAY, YEAR, yearSpan } from "./edition.ts";
 import { bucket, span, type Period } from "./periods.ts";
 
 /**
@@ -61,7 +61,7 @@ export async function ranking(
   const finished = lastFinishedDay();
   const list = async (at: number) => {
     const { rows } = await client.execute({
-      sql: `${RANKED} order by ranked.place, m.joined_at, m.id limit ?4 offset ?5`,
+      sql: `${RANKED} order by ranked.place, m.joined_at = 0, m.joined_at, m.id limit ?4 offset ?5`,
       args: [from, to, finished, size, (at - 1) * size],
     });
     return rows as unknown as Raw[];
@@ -105,7 +105,7 @@ async function addShapes(period: Period, from: string, to: string, rows: Row[]) 
 
 /** Who won each past period, newest first. */
 export async function winners(
-  period: Exclude<Period, "year">, page: number, size: number, within = { from: FIRST_DAY, to: LAST_DAY },
+  period: Exclude<Period, "year">, page: number, size: number, within = yearSpan(YEAR),
 ): Promise<Page<Winner>> {
   const client = await db();
   const ranked = `
@@ -152,12 +152,13 @@ export async function winners(
   };
 }
 
-/** The latest day anyone was active, which is the most useful day to open on. */
-export async function latestDay(): Promise<string> {
+/** The latest day of a year on which anyone was active, which is the most useful day to open on. */
+export async function latestDay(year: number, otherwise: string): Promise<string> {
+  const { from, to } = yearSpan(year);
   const { rows } = await (await db()).execute({
-    sql: "select max(day) as day from contributions where day between ? and ?", args: [FIRST_DAY, LAST_DAY],
+    sql: "select max(day) as day from contributions where day between ? and ?", args: [from, to],
   });
-  return rows[0]?.day ? String(rows[0].day) : currentDay();
+  return rows[0]?.day ? String(rows[0].day) : otherwise;
 }
 
 export type DayCommit = { sha: string; time: string; repo: string; message: string; url: string };
@@ -183,7 +184,7 @@ export async function dayCommits(day: string, ids: number[], limit: number): Pro
   return byMember;
 }
 
-/** A member's race record, for their recap. Null when they haven't joined. */
+/** Someone's race record, for their recap. Null when they aren't on the leaderboard. */
 export async function raceRecord(login: string): Promise<{ daysWon: number; monthsWon: number } | null> {
   const client = await db();
   const { rows } = await client.execute({ sql: "select id from members where lower(login) = lower(?)", args: [login] });

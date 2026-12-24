@@ -3,12 +3,14 @@ import type { RawCommit, RawPull } from "./api.ts";
 import { db } from "./db.ts";
 import { addDays, dayOf } from "./dates.ts";
 import { fetchCalendar } from "./calendar.ts";
-import { FIRST_DAY, LAST_DAY, YEAR } from "./edition.ts";
+import { FIRST_DAY, LAST_DAY, YEAR, YEARS, yearSpan } from "./edition.ts";
+import type { Person } from "./ranking.ts";
 
 /**
- * Keeps each member's contributions and public commits in the database.
+ * Keeps everyone's contributions in the database, and public commits for those who signed in.
  *
- * Commits take two moves: "head" picks up new commits since the last visit, and "backfill" walks
+ * People who were only looked up cost one request a day, and none when someone opens their recap,
+ * because that has just read the same calendar. Commits take two moves: "head" picks up new commits since the last visit, and "backfill" walks
  * backwards a page at a time. Every page is saved with its position, so a rate limit or a
  * restart only pauses the walk. Nothing needs a scheduler: a visit catches up on whatever
  * was missed.
@@ -25,8 +27,12 @@ type Member = {
 
 const MINUTE = 60_000;
 const FRESH_FOR = authenticated ? 3 * MINUTE : 10 * MINUTE;
+/** For people who never signed in. */
+const LOOKED_UP_FRESH_FOR = 24 * 60 * MINUTE;
 const CLAIM_FOR = 2 * MINUTE;
 const SCOPE_FOR = 24 * 60 * MINUTE;
+/** Short enough to finish within a serverless request; the next visit carries on. */
+const BUDGET = 45_000;
 const PAGE = 100;
 const MAX_PAGES = 10; // GitHub serves 1,000 results per search
 
@@ -44,7 +50,7 @@ const isFresh = (member: Pick<Member, "syncedAt">, now: number) =>
 
 async function readMembers(): Promise<Member[]> {
   const { rows } = await (await db()).execute(
-    "select id, login, scope, scope_at, synced_at, synced_from from members order by synced_at is not null, synced_at",
+    "select id, login, scope, scope_at, synced_at, synced_from from members where joined_at > 0 order by synced_at is not null, synced_at",
   );
   return rows.map((row) => ({
     id: Number(row.id),
@@ -62,26 +68,107 @@ export async function isLoading(id: number): Promise<boolean> {
   return rows.length === 0;
 }
 
+type Counts = { date: string; count: number }[];
+
+/** Replaces one year of someone's contributions. */
+function saveYear(id: number, year: number, days: Counts) {
+  const { from, to } = yearSpan(year);
+  const active = days.filter(({ count }) => count > 0).map(({ date, count }) => [date, count]);
+  return [
+    { sql: "delete from contributions where member_id = ? and day between ? and ?", args: [id, from, to] },
+    {
+      sql: "insert into contributions (member_id, day, count) select ?, value ->> 0, value ->> 1 from json_each(?)",
+      args: [id, JSON.stringify(active)],
+    },
+    year === YEAR
+      ? { sql: "insert or replace into calendars (member_id, read_at) values (?, ?)", args: [id, Date.now()] }
+      : { sql: "insert or ignore into past_years (member_id, year) values (?, ?)", args: [id, year] },
+  ];
+}
+
 /** Reads someone's whole calendar and replaces what was there. One request covers the year. */
 async function syncCalendar(id: number, login: string): Promise<void> {
-  const days = await fetchCalendar(login, YEAR);
-  await (await db()).batch([
-    { sql: "delete from contributions where member_id = ?", args: [id] },
-    ...days.filter(({ count }) => count > 0).map(({ date, count }) => ({
-      sql: "insert into contributions (member_id, day, count) values (?, ?, ?)", args: [id, date, count],
-    })),
-    { sql: "insert or replace into calendars (member_id, read_at) values (?, ?)", args: [id, Date.now()] },
+  await (await db()).batch(saveYear(id, YEAR, await fetchCalendar(login, YEAR)), "write");
+}
+
+/** Puts someone whose recap was opened on the leaderboard, unless they asked not to be there. */
+export async function recordPerson({ id, login, name }: Person, days: Counts): Promise<void> {
+  const client = await db();
+  const [hidden, recent] = await client.batch([
+    { sql: "select 1 from hidden where id = ?", args: [id] },
+    { sql: "select 1 from calendars where member_id = ? and read_at > ?", args: [id, Date.now() - 60 * MINUTE] },
+  ]);
+  if (hidden.rows.length) return;
+  await client.batch([
+    {
+      sql: `insert into members (id, login, name, joined_at) values (?, ?, ?, 0)
+            on conflict (id) do update set login = excluded.login, name = excluded.name`,
+      args: [id, login, name],
+    },
+    // A recap can come from the cache, so it never replaces something read lately.
+    ...(recent.rows.length ? [] : saveYear(id, YEAR, days)),
   ], "write");
+}
+
+const PAST = YEARS.filter((year) => year !== YEAR);
+let pastRunning: Promise<void> | null = null;
+let pastLimitedUntil = 0;
+
+/** Reads finished years for everyone who is missing any, `first` before the others. */
+export function syncPast(first: number = PAST[0]): Promise<void> {
+  pastRunning ??= (async () => {
+    const deadline = Date.now() + BUDGET;
+    const client = await db();
+    const { rows } = await client.execute({
+      sql: `select m.id, m.login, y.value as year from members m join json_each(?1) y
+            where not exists (select 1 from past_years p where p.member_id = m.id and p.year = y.value)
+            order by y.value != ?2, y.value desc, m.id`,
+      args: [JSON.stringify(PAST), first],
+    });
+    for (let i = 0; i < rows.length; i += 4) {
+      if (Date.now() > deadline || Date.now() < pastLimitedUntil) return;
+      await Promise.all(rows.slice(i, i + 4).map(async (row) => {
+        const [id, year, login] = [Number(row.id), Number(row.year), String(row.login)];
+        try {
+          await client.batch(saveYear(id, year, await fetchCalendar(login, year)), "write");
+        } catch (error) {
+          if (!(error instanceof GitHubError)) {
+            // They may have left while this was loading.
+            const { rows: still } = await client.execute({ sql: "select 1 from members where id = ?", args: [id] });
+            if (still.length) throw error;
+          } else if (error.reason === "limited") pastLimitedUntil = Date.now() + MINUTE;
+          // The account is gone, so there is nothing to wait for.
+          else if (error.reason === "missing") await client.batch(saveYear(id, year, []), "write");
+          else console.error(`Couldn't read ${login}'s ${year}: ${error.reason}`);
+        }
+      }));
+    }
+  })().finally(() => {
+    pastRunning = null;
+  });
+  return pastRunning;
+}
+
+/** How many people's contributions for a finished year are still on their way. */
+export async function missingFrom(year: number): Promise<number> {
+  if (year === YEAR) return 0;
+  const { rows } = await (await db()).execute({
+    sql: "select count(*) as n from members m where not exists (select 1 from past_years p where p.member_id = m.id and p.year = ?)",
+    args: [year],
+  });
+  return Number(rows[0].n);
 }
 
 /** Everyone whose calendar is due, most overdue first. This is what the ranking depends on. */
 async function syncCalendars(deadline: number): Promise<void> {
   const { rows } = await (await db()).execute(
-    "select m.id, m.login, c.read_at from members m left join calendars c on c.member_id = m.id order by c.read_at is not null, c.read_at",
+    "select m.id, m.login, m.joined_at, c.read_at from members m left join calendars c on c.member_id = m.id order by c.read_at is not null, c.read_at",
   );
   for (const row of rows) {
     if (Date.now() > deadline) return;
-    if (isFresh({ syncedAt: row.read_at === null ? null : Number(row.read_at) }, Date.now())) continue;
+    const syncedAt = row.read_at === null ? null : Number(row.read_at);
+    if (isFresh({ syncedAt }, Date.now())) continue;
+    if (Number(row.joined_at) === 0 && syncedAt !== null && Date.now() - syncedAt < LOOKED_UP_FRESH_FOR) continue;
     try {
       await syncCalendar(Number(row.id), String(row.login));
     } catch (error) {
@@ -183,9 +270,6 @@ export async function syncMember(member: Member, from: string, auth?: string, de
 
 let running: Promise<void> | null = null;
 
-/** Short enough to finish within a serverless request; the next visit carries on. */
-const BUDGET = 45_000;
-
 /** Syncs everyone, most overdue first: contributions for the ranking, then commits for the day views. The days on screen come before the rest of the year. */
 export function syncAll(from: string): Promise<void> {
   running ??= (async () => {
@@ -217,6 +301,7 @@ export async function syncNewcomer(id: number, from: string, auth: string): Prom
   try {
     await syncCalendar(member.id, member.login);
     await syncMember(member, from, auth);
+    await syncPast();
   } catch (error) {
     if (!(error instanceof GitHubError)) throw error; // the next visit carries on from here
   }

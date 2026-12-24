@@ -1,7 +1,8 @@
 # GitHub Recap
 
 Type a GitHub username and watch 2026 as a short film. Then scroll through the roadmap, badges and
-calendar, and share a card on X. Sign in to compete on the leaderboard.
+calendar, and share a card on X. Everyone
+looked up joins the leaderboard, and any two people can be compared.
 
 An independent project, not made by, endorsed by or affiliated with GitHub.
 
@@ -14,10 +15,11 @@ pnpm test
 
 | Page | What it shows |
 | --- | --- |
-| `/` | One input, with the top 3 of 2026 beside it |
+| `/` | One input beside the top 3 of 2026, then a live globe of visitors |
 | `/<username>` | The recap: a film driven by the scroll, then the card, roadmap, badges and stats |
 | `/<username>/card` | The card as a 1600×900 PNG. `?shape=tall` is 1080×1350 |
-| `/leaderboard` | The 2026 ranking. Also `/month`, `/week` and `/day`, which has a winners calendar |
+| `/compare/<a>/<b>` | Two people round by round, and who was ahead when. `/card` is the image |
+| `/leaderboard` | The 2026 ranking, with a winners calendar. Also `/month`, `/week`, `/day` and `/2025` back to `/2022` |
 | `/policy` | Not affiliated with GitHub, what is stored and how to delete it |
 
 `curl -L githubrecap.devs.dev/<username>` prints the recap as text.
@@ -30,7 +32,7 @@ explained in `.env.example`: the live OAuth app's `GITHUB_CLIENT_ID` and `GITHUB
 
 ## One year at a time
 
-Everything covers 2026 and nothing else, set in `lib/edition.ts`. When 2026 ends the leaderboard
+Everything covers 2026, set in `lib/edition.ts`; only the leaderboard goes back further, five years in all. When 2026 ends the leaderboard
 freezes with its final results. Change the number there to start the next edition.
 
 ## GitHub's logo
@@ -41,8 +43,8 @@ white or black, by itself, next to things that come from or link to GitHub.
 
 ## Rules
 
-- Anyone can look up any public profile, and nothing about them goes in the database. Only people
-  who sign in are saved and ranked.
+- Anyone can look up any public profile, and that person joins the leaderboard. Only people who sign in
+  also have their public commits saved. Signing in and leaving removes someone for good.
 - The most GitHub contributions in a period wins it. A tie shares the win.
 - It is the count on a person's profile, so private work is included only if they show it there. Those
   numbers can't be checked by anyone else.
@@ -70,5 +72,9 @@ repositories, their public organizations, and up to 8 projects they recently sen
 - **Leaderboard** (`lib/ranking.ts`, `lib/periods.ts`): SQL over a table of contributions per person per day.
 - **Sync** (`lib/sync.ts`): visiting the leaderboard fetches whatever is new and fills in the rest of the
   year a page at a time. It resumes after rate limits and needs no scheduler.
+- **Live count and globe** (`lib/live.ts`, `components/live.tsx`, `components/globe.tsx`): each open tab checks
+  in every 20 seconds with a random id and its time zone, which is where its pin goes. No IP lookup and no
+  outside service. The globe is a 2D canvas; its dots come from Natural Earth and its places from the tz database.
 - **Sign-in** (`lib/auth.ts`, `app/auth`): GitHub OAuth with no scopes. The access token is used for the
-  first sync and never stored. "Leave the leaderboard" deletes everything held about a member.
+  first sync and never stored. "Leave the leaderboard" deletes everything held about a member
+  except their id, which keeps them from being listed again.

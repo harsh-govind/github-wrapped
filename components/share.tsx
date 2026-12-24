@@ -3,12 +3,12 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
-type Props = { card: string; page: string; text: string; filename: string };
+type Props = { card: string; page: string; text: string; filename: string; /** Leaves out the tall version. */ wideOnly?: boolean };
 
 const SHAPES = { wide: { width: 1600, height: 900 }, tall: { width: 1080, height: 1350 } };
 
 /** The card, and the shortest way to get it into a post. */
-export function Share({ card, page, text, filename }: Props) {
+export function Share({ card, page, text, filename, wideOnly }: Props) {
   const [shape, setShape] = useState<keyof typeof SHAPES>("wide");
   const [note, setNote] = useState("");
   const src = shape === "wide" ? card : `${card}?shape=tall`;
@@ -55,13 +55,13 @@ export function Share({ card, page, text, filename }: Props) {
   return (
     <div className="share">
       <div className="share-card">
-        <Image key={src} src={src} {...SHAPES[shape]} alt="Your recap card" unoptimized data-shape={shape} />
+        <Image key={src} src={src} {...SHAPES[shape]} alt="The card to share" unoptimized data-shape={shape} />
       </div>
       <div className="share-actions">
         <button type="button" className="button" onClick={post}>Post on X</button>
         <button type="button" className="button quiet" onClick={async () => setNote((await copyImage()) ? "Image copied." : "This browser can’t copy images. Download it instead.")}>Copy image</button>
         <a className="button quiet" href={src} download={filename}>Download</a>
-        <fieldset>
+        {!wideOnly && <fieldset>
           <legend className="sr-only">Card shape</legend>
           {(["wide", "tall"] as const).map((option) => (
             <label key={option}>
@@ -69,7 +69,7 @@ export function Share({ card, page, text, filename }: Props) {
               <span>{option === "wide" ? "Wide" : "Tall"}</span>
             </label>
           ))}
-        </fieldset>
+        </fieldset>}
       </div>
       <p className="share-note" role="status">{note}</p>
     </div>

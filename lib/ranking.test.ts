@@ -18,13 +18,13 @@ const DAILY: [number, string, number][] = [
   [1, "2026-03-04", 4], [2, "2026-03-04", 4],
   [1, "2026-03-09", 1],
   [3, "2026-04-01", 30],
-  [3, "2025-12-31", 999], // before the edition, so it must never count
+  [3, "2025-12-31", 999], // another year, so it must never count towards this one
 ];
 before(async () => {
   const client = await db();
   await client.batch([
     ...["ada", "bob", "cyd"].map((login, i) => ({
-      sql: "insert into members (id, login, name, joined_at) values (?, ?, ?, ?)", args: [i + 1, login, login, i],
+      sql: "insert into members (id, login, name, joined_at) values (?, ?, ?, ?)", args: [i + 1, login, login, i + 1],
     })),
     ...DAILY.flatMap(([id, day, n]) => [
       { sql: "insert into contributions (member_id, day, count) values (?, ?, ?)", args: [id, day, n] },
@@ -45,6 +45,8 @@ test("periods stay inside the edition", () => {
   assert.equal(step("week", "2026-01-02", -1), null);
   assert.equal(step("month", "2026-12-24", 1), null);
   assert.equal(step("day", "2026-01-01", -1), null);
+  assert.deepEqual(span("week", "2025-01-02"), { from: "2025-01-01", to: "2025-01-05" });
+  assert.equal(step("month", "2025-12-24", 1), null);
   assert.equal(periodTitle("week", "2026-12-24"), "December 21 to 27");
   assert.equal(periodTitle("week", "2026-04-01"), "March 30 to April 5");
 });
@@ -61,6 +63,8 @@ test("ranking by commits, with ties, days won and pages", async () => {
   assert.deepEqual([second.items.map((r) => r.login), second.total, second.pages, second.me?.place], [["ada"], 3, 2, 1]);
   assert.equal((await ranking("year", "2026-01-01", 99, 2)).page, 1);
   assert.equal((await ranking("day", "2026-01-01", 1, 10)).total, 0);
+  const last = await ranking("year", "2025-06-01", 1, 10);
+  assert.deepEqual(last.items.map((r) => [r.login, r.count]), [["cyd", 999]]);
 });
 
 test("winners of every past day, week and month", async () => {
@@ -74,6 +78,7 @@ test("winners of every past day, week and month", async () => {
   const march = await winners("day", 1, 31, span("month", "2026-03-01"));
   assert.equal(march.total, 4);
   assert.equal((await winners("month", 1, 10)).total, 2);
+  assert.deepEqual((await winners("week", 1, 10, { from: "2025-01-01", to: "2025-12-31" })).items.map((w) => w.start), ["2025-12-29"]);
   assert.deepEqual(await raceRecord("ADA"), { daysWon: 3, monthsWon: 0 });
   assert.equal(await raceRecord("nobody"), null);
   assert.equal((await dayCommits("2026-03-03", [1, 2], 5)).get(2)?.length, 5);
@@ -85,7 +90,7 @@ test("badges show the best tier, when it was reached and what is next", () => {
   }));
   const badges = findBadges({
     login: "ada", year: 2026, days, stats: summarize(days), pulls: null, repos: null, race: { daysWon: 0, monthsWon: 0 },
-    profile: { login: "ada", name: "Ada", avatar: "", kind: "User", createdAt: "2020-06-01" },
+    profile: { id: 1, login: "ada", name: "Ada", avatar: "", kind: "User", createdAt: "2020-06-01" },
   });
   const get = (id: string) => badges.find((badge) => badge.id === id)!;
   assert.deepEqual([get("contributions").tier, get("contributions").earnedOn, get("contributions").next], [500, "2026-01-26", 1000]);

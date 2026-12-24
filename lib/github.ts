@@ -12,6 +12,8 @@ export type Result<T> =
 export type { Day };
 
 export type Profile = {
+  /** Missing when GitHub wouldn't say who this is. */
+  id: number | null;
   login: string;
   name: string;
   avatar: string;
@@ -72,6 +74,7 @@ export async function getProfile(login: string): Promise<Result<Profile>> {
   "use cache";
   return settle(async () => {
     const user = await api<{
+      id: number;
       login: string;
       name: string | null;
       avatar_url: string;
@@ -79,6 +82,7 @@ export async function getProfile(login: string): Promise<Result<Profile>> {
       created_at: string;
     }>(`/users/${login}`);
     return {
+      id: user.id,
       login: user.login,
       name: user.name?.trim() || user.login,
       avatar: user.avatar_url,

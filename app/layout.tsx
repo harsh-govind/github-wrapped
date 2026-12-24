@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Suspense } from "react";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import { LiveStrip } from "@/components/live";
 import { siteAddress } from "@/lib/address";
 import { YEAR } from "@/lib/edition";
 import "./globals.css";
@@ -29,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${sans.variable} ${mono.variable}`}>
       <body>
+        <Suspense fallback={<aside className="live" />}><LiveStrip /></Suspense>
         <Header />
         {children}
         <Footer />
