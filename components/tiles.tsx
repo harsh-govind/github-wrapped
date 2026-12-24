@@ -14,9 +14,8 @@ export function Tiles() {
         const column = Math.floor(i / 7);
         const style = {
           gridArea: `${(i % 7) + 1} / ${column + 1}`, background: LEVELS[1 + Math.floor(mess(i + 7) ** 1.6 * 4)],
-          "--x": `calc(${(4 + mess(i + 1) * 46).toFixed(1)}vw - ${column - (COLUMNS - 1) / 2} * var(--cell))`,
-          "--y": (0.3 + mess(i + 2) * 0.75).toFixed(2), "--turn": `${Math.round(mess(i + 3) * 240 - 120)}deg`,
-          "--size": (0.4 + mess(i + 4) ** 3 * 2.2).toFixed(2), "--late": (mess(i + 5) * 0.45 + column * 0.012).toFixed(2),
+          "--x": `${(mess(i + 1) * 44 - 22).toFixed(1)}vw`, "--y": `${(mess(i + 2) * 56 - 28).toFixed(1)}svh`, "--turn": `${Math.round(mess(i + 3) * 240 - 120)}deg`,
+          "--size": (0.4 + mess(i + 4) ** 3 * 1.4).toFixed(2), "--late": (mess(i + 5) * 0.45 + column * 0.012).toFixed(2),
         };
         return <i key={i} style={style as CSSProperties} />;
       })}

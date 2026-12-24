@@ -22,13 +22,14 @@
 * { margin: 0; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { display: flex; flex-direction: column; min-height: 100svh; background: var(--bg); color: var(--text); font: 400 14px/1.5 var(--font-sans), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-/* Behind everything: faint contribution squares, clearer towards the top, and a breath of green. */
+/* Behind everything: one soft light from above and a few hairline rings, nothing more. */
 body::before, body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-body::before {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Crect x='10' y='10' width='6' height='6' rx='1.5' fill='%23fff' fill-opacity='.085'/%3E%3C/svg%3E") 50% 0;
-  mask-image: radial-gradient(120% 95% at 70% 0, #000 25%, rgb(0 0 0 / 0.35) 75%);
+body::before { background: radial-gradient(70% 55% at 70% -5%, rgb(255 255 255 / 0.085), transparent); }
+body::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1600' fill='none' stroke='%23fff' stroke-opacity='.075'%3E%3Ccircle cx='800' cy='800' r='140'/%3E%3Ccircle cx='800' cy='800' r='250'/%3E%3Ccircle cx='800' cy='800' r='360'/%3E%3Ccircle cx='800' cy='800' r='470'/%3E%3Ccircle cx='800' cy='800' r='580'/%3E%3Ccircle cx='800' cy='800' r='690'/%3E%3C/svg%3E") 100% 38% / 1500px 1500px no-repeat;
+  background-position: calc(50% + 290px) 46%;
+  mask-image: linear-gradient(#000 20%, transparent 92%);
 }
-body::after { background: radial-gradient(55% 50% at 78% 8%, rgb(47 184 114 / 0.13), transparent), radial-gradient(45% 45% at 5% 100%, rgb(47 184 114 / 0.07), transparent); }
 /* `--p` runs from 0 to 1 as a section scrolls into place. Without scripting it is 1: finished. */
 main { --p: 1; flex: 1; width: 100%; overflow-x: clip; }
 .scene { width: min(100%, var(--width)); margin-inline: auto; padding: 0 var(--pad); }
@@ -53,7 +54,7 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .empty { padding: 16px 0; color: var(--muted); }
 .notice { padding: 9px 12px; border-radius: var(--round); background: var(--field); }
 
-.header { position: sticky; top: 0; z-index: 20; background: var(--bg); }
+.header { position: sticky; top: 0; z-index: 20; background: rgb(0 0 0 / 0.72); backdrop-filter: blur(16px); }
 .header > div, .footer > div { display: flex; justify-content: space-between; align-items: center; width: min(100%, var(--width)); margin-inline: auto; padding-inline: var(--pad); }
 .header > div { height: 52px; }
 .wordmark { font-weight: 600; letter-spacing: -0.03em; }
@@ -131,18 +132,18 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .part { padding-top: 12svh; }
 .part h2 { margin-bottom: 32px; transform: translateX(calc((1 - var(--p)) * -8vw)); }
 
-/* Loose squares float over the first screen, then fall together into a graph. */
+/* Loose squares fade in around the graph and fall together into it. */
 .gather { height: 175svh; }
 /* Only as tall as what it holds, and held in the middle of the screen. */
 .pin { --tall: calc(7 * var(--cell) + 190px); position: sticky; top: max(60px, calc(50svh - var(--tall) / 2 + 26px)); display: grid; gap: 40px; padding-bottom: 48px; }
 .gather { --cell: min(48px, 4.5vw); }
-.tiles { --lift: -112svh; display: grid; grid-template-rows: repeat(7, var(--cell)); grid-auto-columns: var(--cell); grid-auto-flow: column; justify-content: center; pointer-events: none; }
+.tiles { display: grid; grid-template-rows: repeat(7, var(--cell)); grid-auto-columns: var(--cell); grid-auto-flow: column; justify-content: center; pointer-events: none; }
 /* The empty places they land in. */
 .tiles::before { content: ""; grid-area: 1 / 1 / -1 / span 20; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='84' height='84' rx='15' fill='%23fff' fill-opacity='.05'/%3E%3C/svg%3E") 0 0 / var(--cell) var(--cell); }
 .tiles i {
   --in: clamp(0, (var(--p) * 1.75 - var(--late)) / 0.8, 1); --left: calc((1 - var(--in)) * (1 - var(--in)) * (1 - var(--in)));
-  width: 84%; height: 84%; border-radius: 18%; opacity: calc(1 - var(--left) * 0.68);
-  transform: translate(calc(var(--left) * var(--x)), calc(var(--left) * var(--y) * var(--lift))) rotate(calc(var(--left) * var(--turn))) scale(calc(1 + var(--left) * (var(--size) - 1)));
+  width: 84%; height: 84%; border-radius: 18%; opacity: min(1, var(--in) * 1.6);
+  transform: translate(calc(var(--left) * var(--x)), calc(var(--left) * var(--y))) rotate(calc(var(--left) * var(--turn))) scale(calc(1 + var(--left) * (var(--size) - 1)));
 }
 
 /* Rows slide in one after another. */
@@ -336,7 +337,6 @@ a.cell:not([aria-current]):hover { background: #232328; }
   .past-people { grid-row: 2; }
 }
 @media (max-width: 600px) {
-  .tiles { --lift: -78svh; }
   .split { grid-template-columns: minmax(0, 1fr); padding-block: 32px; }
   .board-top { grid-template-columns: minmax(0, 1fr); gap: 24px 0; }
   .calendar { width: 100%; }
