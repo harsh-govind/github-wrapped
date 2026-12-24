@@ -7,12 +7,13 @@ const items = new Set<Item>();
 let frame = 0;
 let last = 0;
 
-/** Where an element is in its scroll, 0 to 1. Pinned ones count the distance they stay stuck for. */
+/** Where an element is in its scroll, 0 to 1. Pinned ones run until they let go. */
 function target({ node, pinned }: Item): number {
   // At the very end nothing can scroll further, so whatever is on screen has arrived.
   if (!pinned && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) return 1;
   const box = node.getBoundingClientRect();
-  const raw = pinned ? -box.top / Math.max(1, box.height - innerHeight) : (innerHeight - box.top) / (innerHeight * 0.75);
+  const lead = innerHeight * 0.6; // pinned scenes start moving as they come into view, not once they stick
+  const raw = pinned ? (lead - box.top) / Math.max(1, box.height - innerHeight + lead) : (innerHeight - box.top) / (innerHeight * 0.75);
   return Math.min(1, Math.max(0, raw));
 }
 
