@@ -7,7 +7,7 @@ import { Lookup } from "@/components/lookup";
 import { Scrub } from "@/components/scrub";
 import { Tiles } from "@/components/tiles";
 import { currentMember } from "@/lib/auth";
-import { plural } from "@/lib/dates";
+import { number } from "@/lib/dates";
 import { currentDay, YEAR } from "@/lib/edition";
 import { ranking } from "@/lib/ranking";
 
@@ -50,27 +50,42 @@ async function Leaders() {
   await connection();
   const [{ items }, me] = await Promise.all([ranking("year", currentDay(), 1, 3), currentMember()]);
   return (
-    <aside className="top">
-      <h2>Top of {YEAR}</h2>
-      {items.length === 0 ? <p className="empty">Nobody has joined yet. The first place is open.</p> : (
-        <ol>
-          {items.map((row) => (
-            <li key={row.id} data-first={row.place === 1 || undefined}>
-              <span className="row-place">{row.place}</span>
-              <Avatar id={row.id} size={36} />
-              <span>
-                <Link href={`/${row.login}`} prefetch={false}>{row.login}</Link>
-                <small>{plural(row.count, "contribution")}</small>
-              </span>
+    <aside className="winners" aria-label={`Top of ${YEAR}`}>
+      <ol>
+        {[0, 1, 2].map((i) => {
+          const row = items[i];
+          return (
+            <li key={i} data-step={i + 1}>
+              {i === 0 && <Crown />}
+              {row ? (
+                <Link href={`/${row.login}`} prefetch={false}>
+                  <Avatar id={row.id} size={i === 0 ? 92 : 68} />
+                  <strong>{row.login}</strong>
+                </Link>
+              ) : (
+                <a href={me ? "/leaderboard" : "/auth/login"}><span className="vacant" /><strong>Open spot</strong></a>
+              )}
+              <div>
+                <b>{row?.place ?? i + 1}</b>
+                {row && <span>{number(row.count)}<small>contributions</small></span>}
+              </div>
             </li>
-          ))}
-        </ol>
-      )}
+          );
+        })}
+      </ol>
       <p className="actions">
         <Link className="button quiet" href="/leaderboard">See the leaderboard</Link>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         {!me && <a className="button quiet" href="/auth/login"><GitHubMark size={16} /> Join</a>}
       </p>
     </aside>
+  );
+}
+
+function Crown() {
+  return (
+    <svg className="crown" viewBox="0 0 48 34" width="46" height="33" aria-hidden="true">
+      <path d="M5 30 1.5 9.5a2 2 0 0 1 3.2-1.9L14 15 22.300 2.400a2 2 0 0 1 3.400 0L34 15l9.300-7.400a2 2 0 0 1 3.200 1.900L43 30a3 3 0 0 1-3 2.500H8A3 3 0 0 1 5 30Z" />
+    </svg>
   );
 }
