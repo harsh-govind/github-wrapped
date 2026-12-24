@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Scrub } from "@/components/scrub";
 import { YEAR } from "@/lib/edition";
 
 export const metadata: Metadata = {
@@ -8,13 +9,13 @@ export const metadata: Metadata = {
 
 export default function PolicyPage() {
   return (
-    <main className="rails">
-      <article className="policy">
-        <h1>Policy</h1>
-        <p>Last updated December 25, 2026</p>
+    <main>
+      <article className="scene policy">
+        <h1>This is not <span>GitHub.</span></h1>
+        <p className="lead">An independent project. Here is what it reads, what it keeps and how to delete it.</p>
 
-        <section>
-          <h2>This is not GitHub</h2>
+        <Scrub>
+          <h2>Who made this</h2>
           <div>
             <p>
               GitHub Recap is an independent project. It is not something from GitHub. It isn’t made, sponsored,
@@ -26,9 +27,9 @@ export default function PolicyPage() {
               Achievements and don’t appear on your GitHub profile.
             </p>
           </div>
-        </section>
+        </Scrub>
 
-        <section>
+        <Scrub>
           <h2>When you look someone up</h2>
           <div>
             <p>
@@ -41,9 +42,9 @@ export default function PolicyPage() {
               only ever see the number, never what was in it.
             </p>
           </div>
-        </section>
+        </Scrub>
 
-        <section>
+        <Scrub>
           <h2>When you sign in</h2>
           <div>
             <p>Signing in puts you on the public leaderboard. We ask GitHub for no permissions beyond who you are, and we keep:</p>
@@ -58,9 +59,9 @@ export default function PolicyPage() {
               is never stored.
             </p>
           </div>
-        </section>
+        </Scrub>
 
-        <section>
+        <Scrub>
           <h2>Deleting your data</h2>
           <div>
             <p>
@@ -69,9 +70,9 @@ export default function PolicyPage() {
               under Applications.
             </p>
           </div>
-        </section>
+        </Scrub>
 
-        <section>
+        <Scrub>
           <h2>Cookies and other companies</h2>
           <div>
             <p>
@@ -80,9 +81,9 @@ export default function PolicyPage() {
             </p>
             <p>Profile pictures load straight from GitHub, so GitHub can see that your browser asked for them.</p>
           </div>
-        </section>
+        </Scrub>
 
-        <section id="counting">
+        <Scrub id="counting">
           <h2>How the leaderboard counts</h2>
           <div>
             <p>
@@ -91,9 +92,9 @@ export default function PolicyPage() {
               result is final 12 hours after midnight UTC.
             </p>
           </div>
-        </section>
+        </Scrub>
 
-        <section>
+        <Scrub>
           <h2>If a number looks wrong</h2>
           <div>
             <p>
@@ -101,7 +102,8 @@ export default function PolicyPage() {
               leaderboard only counts public commits we can find. GitHub’s own pages are always the reference.
             </p>
           </div>
-        </section>
+        </Scrub>
+        <p className="updated">Last updated December 25, 2026</p>
       </article>
     </main>
   );

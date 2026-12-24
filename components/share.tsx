@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { Frame } from "./frame";
 
 type Props = { card: string; page: string; text: string; filename: string };
 
@@ -55,9 +54,9 @@ export function Share({ card, page, text, filename }: Props) {
 
   return (
     <div className="share">
-      <Frame className="share-card">
+      <div className="share-card">
         <Image key={src} src={src} {...SHAPES[shape]} alt="Your recap card" unoptimized data-shape={shape} />
-      </Frame>
+      </div>
       <div className="share-actions">
         <button type="button" className="button" onClick={post}>Post on X</button>
         <button type="button" className="button quiet" onClick={async () => setNote((await copyImage()) ? "Image copied." : "This browser can’t copy images. Download it instead.")}>Copy image</button>

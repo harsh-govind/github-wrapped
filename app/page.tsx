@@ -1,10 +1,12 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
-import { Frame } from "@/components/frame";
 import { GitHubMark } from "@/components/github-mark";
 import { Lookup } from "@/components/lookup";
+import { Scrub } from "@/components/scrub";
+import { Tiles } from "@/components/tiles";
 import { currentMember } from "@/lib/auth";
 import { plural } from "@/lib/dates";
 import { currentDay, YEAR } from "@/lib/edition";
@@ -18,17 +20,25 @@ const NOTICES: Record<string, string> = {
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <main className="rails home">
-      <section>
-        <Suspense><Notice searchParams={searchParams} /></Suspense>
-        <h1>Your <em>{YEAR}</em> on GitHub</h1>
+    <main>
+      <section className="scene hero">
+        <h1>Your {YEAR} <span>on GitHub.</span></h1>
         <p className="lead">Type a username. Get a short film and a card to share.</p>
-        <Frame><Lookup /></Frame>
+        <Lookup />
+        <Suspense><Notice searchParams={searchParams} /></Suspense>
       </section>
-      <section>
-        <div className="block-head"><h2>{YEAR} leaderboard</h2><Link href="/leaderboard">See all</Link></div>
+
+      <Scrub className="gather" pinned>
+        <div className="scene pin">
+          <h2>Every day you showed up, <span>in one short film.</span></h2>
+          <Tiles />
+        </div>
+      </Scrub>
+
+      <Scrub className="scene part ranks">
+        <h2>Who shipped <span>the most in {YEAR}.</span></h2>
         <Suspense fallback={<p className="empty" role="status">Loading</p>}><Leaders /></Suspense>
-      </section>
+      </Scrub>
     </main>
   );
 }
@@ -46,18 +56,21 @@ async function Leaders() {
     <>
       {total === 0 ? <p className="empty">Nobody has joined yet. The first place is open.</p> : (
         <ol className="rows">
-          {items.map((row) => (
-            <li key={row.id} className="row" data-first={row.place === 1 || undefined}>
+          {items.map((row, i) => (
+            <li key={row.id} className="row" data-first={row.place === 1 || undefined} style={{ "--i": i } as CSSProperties}>
               <span className="row-place">{row.place}</span>
-              <Avatar id={row.id} size={26} />
+              <Avatar id={row.id} size={32} />
               <Link href={`/${row.login}`} prefetch={false}>{row.login}</Link>
               <span className="row-score">{plural(row.commits, "commit")}</span>
             </li>
           ))}
         </ol>
       )}
-      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      {!me && <p className="sign-in"><a className="button quiet" href="/auth/login"><GitHubMark size={16} /> Sign in to compete</a></p>}
+      <p className="actions">
+        <Link className="button" href="/leaderboard">See everyone</Link>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        {!me && <a className="button quiet" href="/auth/login"><GitHubMark size={16} /> Sign in to compete</a>}
+      </p>
     </>
   );
 }

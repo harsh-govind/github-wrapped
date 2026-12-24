@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after, connection } from "next/server";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
+import { Calendar } from "@/components/calendar";
 import { GitHubMark } from "@/components/github-mark";
 import { Pager } from "@/components/pager";
 import { Refresher } from "@/components/refresher";
+import { Scrub } from "@/components/scrub";
 import { currentMember } from "@/lib/auth";
-import { WEEKDAYS, addDays, addMonths, daysInMonth, isDay, longMonth, number, plural, weekday } from "@/lib/dates";
+import { addDays, isDay, longDate, number, plural } from "@/lib/dates";
 import { currentDay, FIRST_DAY, LAST_DAY, YEAR } from "@/lib/edition";
 import { PERIODS, isPeriod, periodTitle, span, step, type Period } from "@/lib/periods";
 import { dayCommits, latestDay, ranking, winners, type DayCommit, type Person, type Row, type Winner } from "@/lib/ranking";
@@ -17,7 +19,7 @@ import { isLoading, syncAll } from "@/lib/sync";
 type Props = PageProps<"/leaderboard/[[...slug]]">;
 
 const TABS: Record<Period, string> = { day: "Day", week: "Week", month: "Month", year: String(YEAR) };
-const PAST: Record<Exclude<Period, "year">, string> = { day: "Every day’s winner", week: "Every week’s winner", month: "Every month’s winner" };
+const PAST: Record<Exclude<Period, "year">, string> = { day: "Every day so far.", week: "Every week so far.", month: "Every month so far." };
 
 export const metadata: Metadata = {
   title: "Leaderboard",
@@ -26,9 +28,8 @@ export const metadata: Metadata = {
 
 export default function LeaderboardPage(props: Props) {
   return (
-    <main className="rails board">
-      <h1 className="sr-only">Leaderboard</h1>
-      <Suspense fallback={<p className="empty" role="status">Loading the leaderboard</p>}><Board {...props} /></Suspense>
+    <main className="board">
+      <Suspense fallback={<p className="scene empty" role="status">Loading the leaderboard</p>}><Board {...props} /></Suspense>
     </main>
   );
 }
@@ -48,58 +49,59 @@ async function Board({ params, searchParams }: Props) {
 
   const me = await currentMember();
   const page = pageOf(query.page);
-  const showPast = query.view === "winners" && period !== "year";
+  const past = pageOf(query.past);
   const { from } = span(period, date);
   after(() => syncAll(from));
 
-  const [board, history, waiting] = await Promise.all([
-    ranking(period, date, page, period === "day" ? 5 : 10, me?.id),
-    showPast ? winners(period, page, 10) : null,
+  const [board, history, waiting, daily] = await Promise.all([
+    ranking(period, date, page, 10, me?.id),
+    period === "year" ? null : winners(period, past, 7),
     me ? isLoading(me.id, from) : false,
+    winners("day", 1, 366),
   ]);
   const base = asked ? `/leaderboard/${period}/${asked}` : `/leaderboard/${period}`;
-  const link = (to: number, view = showPast) => {
-    const query = new URLSearchParams({ ...(view ? { view: "winners" } : {}), ...(to > 1 ? { page: String(to) } : {}) }).toString();
-    return query ? `${base}?${query}` : base;
+  const link = (next: { page?: number; past?: number }) => {
+    const values = Object.entries({ page, past, ...next }).filter(([, n]) => n > 1).map(([key, n]) => [key, String(n)]);
+    return values.length ? `${base}?${new URLSearchParams(values)}` : base;
   };
+  const byDay = Object.fromEntries(daily.items.filter(({ people }) => people.length > 0).map(({ start, people, commits }) => [
+    start, { id: people[0].id, names: people.map(({ login }) => login).join(" and "), commits },
+  ]));
   const earlier = step(period, date, -1);
   const later = step(period, date, 1);
-  const list = <Ranking period={period} date={date} board={board} me={me} waiting={waiting} pager={<Pager label="Ranking pages" page={board.page} pages={board.pages} href={(p) => link(p)} />} />;
+  const list = <Ranking period={period} date={date} board={board} me={me} waiting={waiting} pager={<Pager label="Ranking pages" page={board.page} pages={board.pages} href={(p) => link({ page: p })} />} />;
+  const when = { year: `in ${YEAR}`, month: `in ${periodTitle("month", date)}`, week: periodTitle("week", date), day: `on ${longDate(date)}` }[period];
 
   return (
     <>
-      <div className="board-bar">
-        <nav aria-label="Period">
-          {PERIODS.toReversed().map((p) => (
-            <Link key={p} href={p === "year" ? "/leaderboard" : `/leaderboard/${p}`} aria-current={p === period ? "page" : undefined}>{TABS[p]}</Link>
-          ))}
-        </nav>
-        <p>Most public commits wins. <Link href="/policy#counting">How it counts</Link></p>
-      </div>
+      <header className="scene board-top">
+        <h1>Who shipped <span>the most {when}.</span></h1>
+        <Calendar key={date} winners={byDay} date={date} today={today} picked={period === "day"} />
+        <div className="board-bar">
+          <nav aria-label="Period">
+            {PERIODS.toReversed().map((p) => (
+              <Link key={p} href={p === "year" ? "/leaderboard" : `/leaderboard/${p}`} aria-current={p === period ? "page" : undefined}>{TABS[p]}</Link>
+            ))}
+          </nav>
+          {period !== "year" && (
+            <span className="steps">
+              {earlier ? <Link href={`/leaderboard/${period}/${earlier}`} scroll={false} aria-label="Previous">←</Link> : <span aria-hidden="true">←</span>}
+              {later && later <= today ? <Link href={`/leaderboard/${period}/${later}`} scroll={false} aria-label="Next">→</Link> : <span aria-hidden="true">→</span>}
+            </span>
+          )}
+          <p>Public commits only. <Link href="/policy#counting">How it counts</Link></p>
+        </div>
+      </header>
 
-      <div className="stepper">
-        <h2>{showPast ? PAST[period] : period === "year" ? `${YEAR} leaderboard` : periodTitle(period, date)}</h2>
-        {period !== "year" && (
-          <span>
-            {!showPast && (
-              <>
-                {earlier ? <Link href={`/leaderboard/${period}/${earlier}`} aria-label="Previous">←</Link> : <span aria-hidden="true">←</span>}
-                {later && later <= today ? <Link href={`/leaderboard/${period}/${later}`} aria-label="Next">→</Link> : <span aria-hidden="true">→</span>}
-              </>
-            )}
-            <Link href={link(1, !showPast)}>{showPast ? "Back to ranking" : "Past winners"}</Link>
-          </span>
-        )}
-      </div>
+      <Scrub className="scene ranks">{list}</Scrub>
 
-      {history && period !== "year" ? (
-        <>
-          {history.total === 0 ? <p className="empty">No winners yet.</p> : <History period={period} items={history.items} />}
-          <Pager label="Winner pages" page={history.page} pages={history.pages} href={(p) => link(p)} />
-        </>
-      ) : period === "day" ? (
-        <div className="day"><Calendar date={date} today={today} /><div>{list}</div></div>
-      ) : list}
+      {history && period !== "year" && history.total > 0 && (
+        <Scrub className="scene part ranks">
+          <h2>{PAST[period]}</h2>
+          <History period={period} items={history.items} />
+          <Pager label="Winner pages" page={history.page} pages={history.pages} href={(p) => link({ past: p })} />
+        </Scrub>
+      )}
     </>
   );
 }
@@ -124,8 +126,8 @@ async function Ranking({ period, date, board, me, waiting, pager }: RankingProps
         </p>
       ) : (
         <ol className="rows">
-          {rows.map((row) => (
-            <Place key={row.id} row={row} mine={row.id === me?.id} pinned={row === pinned} period={period} commits={commits?.get(row.id)} />
+          {rows.map((row, i) => (
+            <Place key={row.id} row={row} index={i} mine={row.id === me?.id} pinned={row === pinned} period={period} commits={commits?.get(row.id)} />
           ))}
         </ol>
       )}
@@ -136,14 +138,14 @@ async function Ranking({ period, date, board, me, waiting, pager }: RankingProps
   );
 }
 
-type PlaceProps = { row: Row; mine: boolean; pinned: boolean; period: Period; commits?: DayCommit[] };
+type PlaceProps = { row: Row; index: number; mine: boolean; pinned: boolean; period: Period; commits?: DayCommit[] };
 
-function Place({ row, mine, pinned, period, commits }: PlaceProps) {
+function Place({ row, index, mine, pinned, period, commits }: PlaceProps) {
   const peak = Math.max(1, ...row.shape);
   const cells = (
     <>
       <span className="row-place">{number(row.place)}</span>
-      <Avatar id={row.id} size={26} />
+      <Avatar id={row.id} size={32} />
       <span className="row-name">
         <Link href={`/${row.login}`} prefetch={false}>{row.login}</Link>{mine && <em>you</em>}
       </span>
@@ -157,7 +159,7 @@ function Place({ row, mine, pinned, period, commits }: PlaceProps) {
       <span className="row-score">{plural(row.commits, "commit")}</span>
     </>
   );
-  const flags = { "data-first": row.place === 1 || undefined, "data-mine": mine || undefined, "data-pinned": pinned || undefined };
+  const flags = { "data-first": row.place === 1 || undefined, "data-mine": mine || undefined, "data-pinned": pinned || undefined, style: { "--i": index } as CSSProperties };
   if (!commits) return <li className="row full" {...flags}>{cells}</li>;
   return (
     <li {...flags}>
@@ -174,58 +176,11 @@ function Place({ row, mine, pinned, period, commits }: PlaceProps) {
   );
 }
 
-/** A month at a glance: who won each day, and by how many. */
-async function Calendar({ date, today }: { date: string; today: string }) {
-  const month = date.slice(0, 7);
-  const { items } = await winners("day", 1, 31, span("month", date));
-  const byDay = new Map(items.map((winner) => [winner.start, winner]));
-  const before = addMonths(month, -1);
-  const next = addMonths(month, 1);
-  const lastOf = (m: string) => { const end = `${m}-${daysInMonth(m)}`; return end > today ? today : end; };
-  return (
-    <section className="calendar" aria-label="Daily winners">
-      <div className="calendar-head">
-        <h3>{longMonth(date)}</h3>
-        <span>
-          {before >= FIRST_DAY.slice(0, 7) ? <Link href={`/leaderboard/day/${lastOf(before)}`} scroll={false} aria-label="Previous month">←</Link> : <span aria-hidden="true">←</span>}
-          {next <= today.slice(0, 7) ? <Link href={`/leaderboard/day/${lastOf(next)}`} scroll={false} aria-label="Next month">→</Link> : <span aria-hidden="true">→</span>}
-        </span>
-      </div>
-      <div className="calendar-grid">
-        {WEEKDAYS.map((label) => <span key={label} aria-hidden="true">{label}</span>)}
-        {Array.from({ length: daysInMonth(month) }, (_, i) => {
-          const day = `${month}-${String(i + 1).padStart(2, "0")}`;
-          const winner = byDay.get(day);
-          const style = i === 0 ? { gridColumnStart: weekday(day) + 1 } : undefined;
-          if (day > today && !winner) return <span key={day} className="cell" data-future style={style}>{i + 1}</span>;
-          const names = winner?.people.map((person) => person.login).join(" and ");
-          return (
-            <Link
-              key={day} href={`/leaderboard/day/${day}`} scroll={false} prefetch={false} className="cell" style={style}
-              aria-current={day === date ? "date" : undefined}
-              aria-label={`${periodTitle("day", day)}: ${winner ? `${names}, ${plural(winner.commits, "commit")}` : "no commits"}`}
-            >
-              <span>{i + 1}</span>
-              {winner && (
-                <>
-                  <span className="faces">{winner.people.slice(0, 2).map((person) => <Avatar key={person.id} id={person.id} size={24} />)}</span>
-                  <span className="cell-name">{winner.people.length > 2 ? `${winner.people.length} tied` : names}</span>
-                  <b>{number(winner.commits)}</b>
-                </>
-              )}
-            </Link>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 function History({ period, items }: { period: Exclude<Period, "year">; items: Winner[] }) {
   return (
     <ol className="rows">
-      {items.map((winner) => (
-        <li key={winner.start} className="row past">
+      {items.map((winner, i) => (
+        <li key={winner.start} className="row past" style={{ "--i": i } as CSSProperties}>
           <Link href={`/leaderboard/${period}/${winner.start}`} prefetch={false}>{periodTitle(period, winner.start)}</Link>
           <span className="past-people">
             {winner.people.slice(0, 3).map((person) => (

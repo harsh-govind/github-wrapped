@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Bars } from "@/components/bars";
-import { Frame } from "@/components/frame";
 import { GitHubMark } from "@/components/github-mark";
 import { RecapFilm } from "@/components/film/recap-film";
 import { Heatmap } from "@/components/heatmap";
@@ -172,18 +171,18 @@ function Details({ data: { commits, pulls, repos, profile } }: { data: Year }) {
 type Reason = Extract<YearResult, { ok: false }>["reason"];
 
 function Problem({ username, reason }: { username: string; reason: Reason }) {
-  const [title, text] = {
-    missing: ["No such profile", `GitHub has nobody called “${decodeURIComponent(username)}”. Check the spelling and try again.`],
-    organization: ["That’s an organization", "Organizations don’t have a contribution history. Try one of the people in it."],
-    limited: ["GitHub is busy", "GitHub is limiting requests from this site. Wait a minute, then try again."],
-    failed: ["Couldn’t reach GitHub", "Something went wrong while reading this profile. Try again in a moment."],
+  const [start, end, text] = {
+    missing: ["No such", "profile.", `GitHub has nobody called “${decodeURIComponent(username)}”. Check the spelling and try again.`],
+    organization: ["That’s an", "organization.", "Organizations don’t have a contribution history. Try one of the people in it."],
+    limited: ["GitHub is", "busy.", "GitHub is limiting requests from this site. Wait a minute, then try again."],
+    failed: ["Couldn’t reach", "GitHub.", "Something went wrong while reading this profile. Try again in a moment."],
   }[reason];
   return (
-    <main className="rails">
-      <section className="hero">
-        <h1>{title}</h1>
+    <main>
+      <section className="scene hero">
+        <h1>{start} <span>{end}</span></h1>
         <p className="lead">{text}</p>
-        <Frame><Lookup /></Frame>
+        <Lookup />
       </section>
     </main>
   );
