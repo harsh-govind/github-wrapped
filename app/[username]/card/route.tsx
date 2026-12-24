@@ -23,8 +23,8 @@ export async function GET(request: Request, { params }: RouteContext<"/[username
 
   const tall = new URL(request.url).searchParams.get("shape") === "tall";
   const { profile, stats, year, days, pulls } = result.data;
-  const [serif, sans, medium, mono] = await Promise.all([
-    asset("instrument-serif-latin-400-normal.woff"), asset("geist-sans-latin-400-normal.woff"),
+  const [bold, sans, medium, mono] = await Promise.all([
+    asset("geist-sans-latin-600-normal.woff"), asset("geist-sans-latin-400-normal.woff"),
     asset("geist-sans-latin-500-normal.woff"), asset("commit-mono-latin-400-normal.woff"),
   ]);
   const facts: [string, string, string?][] = [
@@ -71,10 +71,10 @@ export async function GET(request: Request, { params }: RouteContext<"/[username
   );
   const total = (
     <div style={{ display: "flex", flexDirection: "column", paddingTop: tall ? 34 : 0 }}>
-      <div style={{ display: "flex", fontFamily: "Instrument Serif", fontSize: 330, lineHeight: 0.8, letterSpacing: -14, marginLeft: -10 }}>
+      <div style={{ display: "flex", fontWeight: 600, fontSize: 240, lineHeight: 0.8, letterSpacing: -15, marginLeft: -12 }}>
         {number(stats.total)}
       </div>
-      <div style={{ display: "flex", fontFamily: "Instrument Serif", fontSize: tall ? 72 : 64, letterSpacing: -1.5, color: DIM, marginTop: 36 }}>
+      <div style={{ display: "flex", fontWeight: 500, fontSize: tall ? 50 : 44, letterSpacing: -2, color: DIM, marginTop: 40 }}>
         <span>contributions in&nbsp;</span><span style={{ color: "#f4f4f5" }}>{year}</span>
       </div>
     </div>
@@ -94,7 +94,7 @@ export async function GET(request: Request, { params }: RouteContext<"/[username
 
   return new ImageResponse(
     (
-      <div style={{ display: "flex", position: "relative", width: "100%", height: "100%", background: "#08080a", color: "#f4f4f5", fontFamily: "Geist" }}>
+      <div style={{ display: "flex", position: "relative", width: "100%", height: "100%", background: "#000000", color: "#f4f4f5", fontFamily: "Geist" }}>
         <Corners width={width} height={height} />
         {tall ? (
           <div style={column}>
@@ -116,7 +116,7 @@ export async function GET(request: Request, { params }: RouteContext<"/[username
       width, height,
       headers: { "Cache-Control": "public, max-age=3600" },
       fonts: [
-        { name: "Instrument Serif", data: serif, weight: 400 },
+        { name: "Geist", data: bold, weight: 600 },
         { name: "Geist", data: sans, weight: 400 },
         { name: "Geist", data: medium, weight: 500 },
         { name: "Commit Mono", data: mono, weight: 400 },

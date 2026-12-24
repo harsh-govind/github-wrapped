@@ -15,7 +15,7 @@ pnpm test
 | Page | What it shows |
 | --- | --- |
 | `/` | One input, and who leads this month |
-| `/<username>` | One scrolling page with a side menu: `#film`, `#card`, `#roadmap`, `#badges` and `#stats` |
+| `/<username>` | The recap: a film driven by the scroll, then the card, roadmap, badges and stats |
 | `/<username>/card` | The card as a 1600×900 PNG. `?shape=tall` is 1080×1350 |
 | `/leaderboard` | The 2026 ranking. Also `/month`, `/week` and `/day`, which has a winners calendar |
 | `/policy` | Not affiliated with GitHub, what is stored and how to delete it |
@@ -59,6 +59,8 @@ counts public commits, so the two numbers differ.
   the page still works when GitHub limits requests.
 - **Film** (`components/film`, `lib/scenes.ts`): three.js, drawn live. One block per day; each scene says
   which days light up and where the camera goes, and the last one folds them into the contribution graph.
+- **Scrolling** (`components/scrub.tsx`): each section gets `--p`, 0 to 1 as it scrolls into place, and the
+  styles turn that into movement. With reduced motion everything simply sits where it ends up.
 - **Card** (`app/[username]/card`): an image drawn on request, also used for link previews.
 - **Badges** (`lib/badges.ts`): one per family, showing the best tier. The seals are drawn from a formula
   in `lib/seal.ts`, and higher tiers are finer.

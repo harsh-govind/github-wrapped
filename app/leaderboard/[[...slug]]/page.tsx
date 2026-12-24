@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 
 export default function LeaderboardPage(props: Props) {
   return (
-    <main className="rails board with-side">
+    <main className="rails board">
       <h1 className="sr-only">Leaderboard</h1>
       <Suspense fallback={<p className="empty" role="status">Loading the leaderboard</p>}><Board {...props} /></Suspense>
     </main>
@@ -68,16 +68,15 @@ async function Board({ params, searchParams }: Props) {
 
   return (
     <>
-      <aside className="side">
+      <div className="board-bar">
         <nav aria-label="Period">
           {PERIODS.toReversed().map((p) => (
             <Link key={p} href={p === "year" ? "/leaderboard" : `/leaderboard/${p}`} aria-current={p === period ? "page" : undefined}>{TABS[p]}</Link>
           ))}
         </nav>
         <p>Most public commits wins. <Link href="/policy#counting">How it counts</Link></p>
-      </aside>
+      </div>
 
-      <div className="board-main">
       <div className="stepper">
         <h2>{showPast ? PAST[period] : period === "year" ? `${YEAR} leaderboard` : periodTitle(period, date)}</h2>
         {period !== "year" && (
@@ -101,7 +100,6 @@ async function Board({ params, searchParams }: Props) {
       ) : period === "day" ? (
         <div className="day"><Calendar date={date} today={today} /><div>{list}</div></div>
       ) : list}
-      </div>
     </>
   );
 }

@@ -6,7 +6,6 @@ import { siteAddress } from "@/lib/address";
 import { YEAR } from "@/lib/edition";
 import "./globals.css";
 
-const serif = localFont({ variable: "--font-serif", src: "./fonts/instrument-serif-latin-400-normal.woff2" });
 const mono = localFont({ variable: "--font-mono", src: "./fonts/commit-mono-latin-400-normal.woff2" });
 const sans = localFont({
   variable: "--font-sans",
@@ -24,11 +23,11 @@ export const metadata: Metadata = {
   description: `Type a GitHub username and watch ${YEAR} as a short film, with a card to share.`,
 };
 
-export const viewport: Viewport = { themeColor: "#08080a", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${sans.variable} ${mono.variable}`}>
       <body>
         <Header />
         {children}

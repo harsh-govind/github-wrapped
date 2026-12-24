@@ -22,7 +22,7 @@ type Props = {
   offset: number;
   counts: number[]; hours: number[] | null; scenes: Scene[]; index: number; running: boolean; still: boolean };
 
-const BACKGROUND = "#08080a";
+const BACKGROUND = "#000000";
 const PITCH = 0.1;
 const GREYS = ["#101113", "#33363b", "#4b4f56", "#686d75", "#8b9099"];
 const BLADE = 0.062;

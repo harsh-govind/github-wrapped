@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import type { CSSProperties } from "react";
+import Link from "next/link";
 import { Bars } from "@/components/bars";
 import { Frame } from "@/components/frame";
 import { GitHubMark } from "@/components/github-mark";
 import { RecapFilm } from "@/components/film/recap-film";
 import { Heatmap } from "@/components/heatmap";
 import { Lookup } from "@/components/lookup";
-import { RecapNav } from "@/components/recap-nav";
 import { Roadmap } from "@/components/roadmap";
+import { Scrub } from "@/components/scrub";
 import { Seal } from "@/components/seal";
 import { Share } from "@/components/share";
 import { currentMember } from "@/lib/auth";
@@ -54,47 +55,70 @@ export default async function RecapPage({ params }: Props) {
   const badges = findBadges({ login: profile.login, race, ...data });
   const page = `/${profile.login}`;
 
+  const earned = badges.filter((badge) => badge.tier !== null).length;
   const partial = !data.pulls || !commits || !data.repos;
 
   return (
-    <main className="rails with-side">
-      <aside className="side">
-        <h1>
-          <Image className="avatar" src={profile.avatar} width={28} height={28} alt="" />
-          <a href={`https://github.com/${profile.login}`}>{profile.login}</a>
-        </h1>
-        <RecapNav />
-      </aside>
-      <div className="sections">
-        <section id="film">
-          <RecapFilm
-            key={page} scenes={findScenes(data)} offset={weekday(FIRST_DAY)} levels={days.map((day) => day.level)}
-            counts={days.map((day) => day.count)} hours={commits?.byHour ?? null}
-          />
-        </section>
+    <main className="recap">
+      <h1 className="sr-only">{profile.login}’s {year} on GitHub</h1>
+      <RecapFilm
+        key={page} scenes={findScenes(data)} offset={weekday(FIRST_DAY)} levels={days.map((day) => day.level)}
+        counts={days.map((day) => day.count)} hours={commits?.byHour ?? null}
+      />
+
+      <Scrub id="card" className="scene card-scene">
+        <h2>The whole year, <span>on one card.</span></h2>
+        <Share
+          card={`${page}/card`} page={page} filename={`${profile.login}-${year}.png`}
+          text={`${me?.login === profile.login ? "My" : `${profile.login}’s`} ${year} on GitHub:\n\n${summary(data)}.`}
+        />
         {partial && <p className="notice" role="status">GitHub is limiting requests, so some details are missing. Reload in a minute.</p>}
-        <section id="card">
-          <h2>Card</h2>
-          <Share
-            card={`${page}/card`} page={page} filename={`${profile.login}-${year}.png`}
-            text={`${me?.login === profile.login ? "My" : `${profile.login}’s`} ${year} on GitHub:\n\n${summary(data)}.`}
-          />
-        </section>
-        <section id="roadmap"><h2>Roadmap</h2><Roadmap milestones={milestones} /></section>
-        <section id="badges"><h2>Badges</h2><Badges badges={badges} /></section>
-        <section id="stats"><h2>Stats</h2><Heatmap year={year} days={days} /><Details data={data} /></section>
-      </div>
+      </Scrub>
+
+      <Scrub id="roadmap" className="roadmap-scene" pinned>
+        <div className="scene">
+          <h2>How {year} went, <span>step by step.</span></h2>
+          <Roadmap milestones={milestones} />
+        </div>
+      </Scrub>
+
+      <Scrub id="badges" className="badge-scene" pinned>
+        <div className="scene">
+          <h2>{plural(earned, "badge")}, <span>earned this year.</span></h2>
+          <Badges badges={badges} />
+        </div>
+      </Scrub>
+
+      <Scrub id="stats" className="scene stats-scene">
+        <h2>Where the <span>work went.</span></h2>
+        <Heatmap year={year} days={days} />
+        <Details data={data} />
+      </Scrub>
+
+      <Scrub className="scene end-scene">
+        <h2>Now see <span>where you rank.</span></h2>
+        <p>
+          <Link className="button" href="/leaderboard">{year} leaderboard</Link>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          {!me && <a className="button quiet" href="/auth/login"><GitHubMark size={16} /> Sign in to compete</a>}
+        </p>
+      </Scrub>
     </main>
   );
 }
 
 const FAMILIES = ["contributions", "streak", "active", "burst", "merged", "outside", "repos", "years", "wins", "months"];
 
+/** Where a badge floats before it drops into the grid: its own drift, tilt and turn to fall. */
+const scatter = (i: number) => ({
+  "--i": i, "--x": `${((i * 37) % 44) - 14}vw`, "--y": `${-22 - ((i * 23) % 26)}svh`, "--turn": `${((i * 53) % 90) - 45}deg`,
+}) as CSSProperties;
+
 function Badges({ badges }: { badges: Badge[] }) {
   return (
     <ul className="badges">
-      {badges.map(({ id, unit, value, tier, level, next, earnedOn }) => (
-        <li key={id} data-earned={tier !== null || undefined}>
+      {badges.map(({ id, unit, value, tier, level, next, earnedOn }, i) => (
+        <li key={id} data-earned={tier !== null || undefined} style={scatter(i)}>
           <GitHubMark size={16} />
           <Seal family={FAMILIES.indexOf(id)} level={level} value={tier ?? next!} earned={tier !== null} />
           <h3>{number(tier ?? next!)} {(tier ?? next) === 1 ? singular(unit) : unit}</h3>
