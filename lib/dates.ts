@@ -34,3 +34,22 @@ export const MONTHS = Array.from({ length: 12 }, (_, i) =>
   shortMonth(`2024-${String(i + 1).padStart(2, "0")}-01`),
 );
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+export const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+export const addDays = (iso: string, days: number) => dayOf(toMs(iso) + days * DAY);
+
+export function isDay(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const ms = toMs(value);
+  return !Number.isNaN(ms) && dayOf(ms) === value; // rejects the likes of Feb 30
+}
+export const isMonth = (value: string) => isDay(`${value}-01`);
+
+/** "2026-12" moved by a number of months. */
+export const addMonths = (month: string, by: number) =>
+  new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + by, 1)).toISOString().slice(0, 7);
+export const daysInMonth = (month: string) =>
+  Number(addDays(`${addMonths(month, 1)}-01`, -1).slice(8));
+
+/** A day is over everywhere on Earth 12 hours after it ends in UTC. */
+export const isOver = (iso: string, now: number) => now >= toMs(iso) + DAY + DAY / 2;

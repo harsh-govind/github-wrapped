@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { currentMember, endSession } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { parseUsername } from "@/lib/username";
 
 export type LookupState = { error: string; value: string } | null;
@@ -17,4 +19,23 @@ export async function lookUp(_: LookupState, form: FormData): Promise<LookupStat
     };
   }
   redirect(`/${username}/${new Date().getUTCFullYear()}`);
+}
+
+export async function signOut() {
+  await endSession();
+  redirect("/");
+}
+
+/** Removes the signed-in member and everything stored about them. */
+export async function leave() {
+  const me = await currentMember();
+  if (me) {
+    await endSession();
+    await (await db()).batch([
+      { sql: "delete from sessions where member_id = ?", args: [me.id] },
+      { sql: "delete from commits where member_id = ?", args: [me.id] },
+      { sql: "delete from members where id = ?", args: [me.id] },
+    ], "write");
+  }
+  redirect("/");
 }

@@ -5,9 +5,10 @@ import { Calendar } from "@/components/calendar";
 import { Columns, Rows } from "@/components/charts";
 import { CopyLink } from "@/components/copy-link";
 import { LookupForm } from "@/components/lookup-form";
+import { SiteHeader } from "@/components/site-header";
 import { Stone } from "@/components/stone";
 import { Terrain } from "@/components/terrain";
-import { MONTHS, WEEKDAYS, dayOfYear, longDate, number, plural, shortMonth } from "@/lib/dates";
+import { MONTHS, WEEKDAYS, longDate, number, plural, shortMonth } from "@/lib/dates";
 import { monthName, type Kind, type Milestone } from "@/lib/milestones";
 import { FIRST_YEAR, loadYear, type Year, type YearResult } from "@/lib/year";
 
@@ -42,7 +43,7 @@ export default async function YearPage({ params }: Props) {
   return (
     <main>
       <div className="hero">
-        <Link href="/" className="home-link">Look up another profile</Link>
+        <SiteHeader />
         <Sign data={data} />
         {stats.total > 0 && (
           <Terrain year={data.year} weeks={stats.weeks} previousWeeks={data.previousWeeks} milestones={milestones} />
@@ -66,7 +67,7 @@ export default async function YearPage({ params }: Props) {
           <section className="section">
             <h2>Milestones</h2>
             <Key milestones={milestones} />
-            <MilestoneList milestones={milestones} />
+            <MilestoneRoad milestones={milestones} avatar={profile.avatar} />
           </section>
 
           <section className="section">
@@ -185,14 +186,35 @@ function Key({ milestones }: { milestones: Milestone[] }) {
   );
 }
 
-function MilestoneList({ milestones }: { milestones: Milestone[] }) {
+const ROW = 136;
+
+/** A centre line that swings away from each stone, in a column 160 units wide. */
+function windingPath(rows: number): string {
+  const x = (row: number) => (row % 2 ? 108 : 52);
+  let path = `M80,0 C80,${ROW / 4} ${x(0)},${ROW / 4} ${x(0)},${ROW / 2}`;
+  for (let row = 1; row < rows; row++) {
+    path += ` C${x(row - 1)},${row * ROW} ${x(row)},${row * ROW} ${x(row)},${(row + 0.5) * ROW}`;
+  }
+  const end = rows * ROW;
+  return `${path} C${x(rows - 1)},${end - ROW / 4} 80,${end - ROW / 4} 80,${end}`;
+}
+
+function MilestoneRoad({ milestones, avatar }: { milestones: Milestone[]; avatar: string }) {
+  const path = windingPath(milestones.length);
   return (
-    <ol className="milestones">
-      {milestones.map((milestone, i) => {
-        // The road between two stones is longer when more time passed.
-        const days = i ? dayOfYear(milestone.date) - dayOfYear(milestones[i - 1].date) : 0;
-        return (
-          <li key={milestone.id} id={milestone.id} style={{ paddingTop: 14 + Math.min(days, 45) * 1.6 }}>
+    <div className="winding">
+      <div className="winding-road" aria-hidden="true">
+        <svg viewBox={`0 0 160 ${milestones.length * ROW}`} preserveAspectRatio="none">
+          <path className="winding-asphalt" d={path} />
+          <path className="winding-line" d={path} />
+        </svg>
+        <span className="runner" style={{ offsetPath: `path("${path}")` }}>
+          <Image src={avatar} width={40} height={40} alt="" />
+        </span>
+      </div>
+      <ol>
+        {milestones.map((milestone) => (
+          <li key={milestone.id} id={milestone.id} style={{ height: ROW }}>
             <Stone kind={milestone.kind} cap={shortMonth(milestone.date)} face={String(Number(milestone.date.slice(8)))} />
             <div>
               <h3>
@@ -202,9 +224,9 @@ function MilestoneList({ milestones }: { milestones: Milestone[] }) {
               {milestone.detail && <p>{milestone.detail}</p>}
             </div>
           </li>
-        );
-      })}
-    </ol>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -314,6 +336,7 @@ function Problem({ username, reason }: { username: string; reason: Reason }) {
   }[reason];
   return (
     <main className="notice">
+      <SiteHeader />
       <div className="gantry">
         <div className="sign">
           <h1>{title}</h1>

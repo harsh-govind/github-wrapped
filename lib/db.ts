@@ -1,0 +1,61 @@
+import { mkdirSync } from "node:fs";
+import { createClient, type Client } from "@libsql/client";
+
+/**
+ * libSQL: a local SQLite file by default, or a hosted Turso database when DATABASE_URL is
+ * set. The same client and SQL serve both.
+ */
+const SCHEMA = [
+  `create table if not exists members (
+    id integer primary key,           -- GitHub's user id, stable across renames
+    login text not null,
+    name text not null,
+    joined_at integer not null,
+    scope text,                       -- where to search for their commits
+    scope_at integer not null default 0,
+    synced_at integer,                -- last time new commits were fetched
+    synced_from text,                 -- history is complete after this day; '' when all of it is
+    claimed_at integer not null default 0
+  )`,
+  `create table if not exists commits (
+    member_id integer not null references members(id) on delete cascade,
+    sha text not null,
+    day text not null,                -- the author's local date
+    authored_at text not null,        -- ISO time with the author's UTC offset
+    repo text not null,
+    message text not null,
+    url text not null,
+    primary key (member_id, sha)
+  )`,
+  `create index if not exists commits_by_day on commits (day, member_id)`,
+  `create table if not exists sessions (
+    token_hash text primary key,
+    member_id integer not null references members(id) on delete cascade,
+    expires_at integer not null
+  )`,
+];
+
+const globals = globalThis as { recapDb?: Promise<Client> };
+
+async function open(): Promise<Client> {
+  const url = process.env.DATABASE_URL || "file:data/recap.db";
+  if (!process.env.DATABASE_URL) {
+    if (process.env.VERCEL) {
+      throw new Error("Set DATABASE_URL to a hosted libSQL database. This host has no lasting disk.");
+    }
+    mkdirSync("data", { recursive: true });
+  }
+  const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
+  if (url.startsWith("file:")) await client.execute("pragma journal_mode = wal");
+  await client.batch(SCHEMA, "write");
+  return client;
+}
+
+export function db(): Promise<Client> {
+  // Kept on globalThis so development reloads reuse one connection. A failure isn't kept.
+  globals.recapDb ??= open().catch((error) => {
+    globals.recapDb = undefined;
+    throw error;
+  });
+  return globals.recapDb;
+}

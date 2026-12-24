@@ -1,0 +1,182 @@
+import { commitScope, getOrgs, GitHubError, outsideRepos, pullRepo, search, authenticated } from "./api.ts";
+import type { RawCommit, RawPull } from "./api.ts";
+import { db } from "./db.ts";
+import { addDays, dayOf } from "./dates.ts";
+
+/**
+ * Keeps each member's commits in the database.
+ *
+ * Two moves: "head" picks up new commits since the last visit, and "backfill" walks
+ * backwards a page at a time. Every page is saved with its position, so a rate limit or a
+ * restart only pauses the walk. Nothing needs a scheduler: a visit catches up on whatever
+ * was missed.
+ */
+
+type Member = {
+  id: number;
+  login: string;
+  scope: string | null;
+  scopeAt: number;
+  syncedAt: number | null;
+  syncedFrom: string | null;
+};
+
+const MINUTE = 60_000;
+const FRESH_FOR = authenticated ? 3 * MINUTE : 10 * MINUTE;
+const CLAIM_FOR = 2 * MINUTE;
+const SCOPE_FOR = 24 * 60 * MINUTE;
+const PAGE = 100;
+const MAX_PAGES = 10; // GitHub serves 1,000 results per search
+
+let limitedUntil = 0;
+
+/** History is only certain one day after the oldest commit seen, plus a day for time zones. */
+export const covers = (syncedFrom: string | null, day: string) =>
+  syncedFrom !== null && (syncedFrom === "" || addDays(syncedFrom, 2) <= day);
+
+const isFresh = (member: Pick<Member, "syncedAt">, now: number) =>
+  member.syncedAt !== null && now - member.syncedAt < FRESH_FOR;
+
+async function readMembers(): Promise<Member[]> {
+  const { rows } = await (await db()).execute(
+    "select id, login, scope, scope_at, synced_at, synced_from from members order by synced_at is not null, synced_at",
+  );
+  return rows.map((row) => ({
+    id: Number(row.id),
+    login: String(row.login),
+    scope: row.scope as string | null,
+    scopeAt: Number(row.scope_at),
+    syncedAt: row.synced_at === null ? null : Number(row.synced_at),
+    syncedFrom: row.synced_from as string | null,
+  }));
+}
+
+/** Whether `syncAll` would have anything to do for this day range. */
+export async function isStale(from: string): Promise<boolean> {
+  const now = Date.now();
+  return (await readMembers()).some((m) => !isFresh(m, now) || !covers(m.syncedFrom, from));
+}
+
+async function findScope(member: Member, auth?: string): Promise<string> {
+  if (member.scope && Date.now() - member.scopeAt < SCOPE_FOR) return member.scope;
+  const [orgs, pulls] = await Promise.all([
+    getOrgs(member.login, auth),
+    search<RawPull>("issues", `author:${member.login} type:pr`, `&sort=created&order=desc&per_page=${PAGE}`, auth),
+  ]);
+  return commitScope(member.login, orgs, outsideRepos(member.login, pulls.items.map(pullRepo), 8));
+}
+
+const insert = (id: number, items: RawCommit[]) =>
+  items.map(({ sha, html_url, commit, repository }) => ({
+    sql: "insert or replace into commits (member_id, sha, day, authored_at, repo, message, url) values (?, ?, ?, ?, ?, ?, ?)",
+    args: [
+      id, sha, commit.author.date.slice(0, 10), commit.author.date, repository.full_name,
+      commit.message.split("\n")[0].slice(0, 300), html_url,
+    ],
+  }));
+
+/** Brings one member up to date, with history back to `from`. */
+export async function syncMember(member: Member, from: string, auth?: string): Promise<void> {
+  const client = await db();
+  const now = Date.now();
+  const claim = await client.execute({
+    sql: "update members set claimed_at = ? where id = ? and claimed_at < ?",
+    args: [now, member.id, now - CLAIM_FOR],
+  });
+  if (claim.rowsAffected === 0) return; // another request is already on it
+
+  try {
+    const scope = await findScope(member, auth);
+    if (scope !== member.scope || now - member.scopeAt >= SCOPE_FOR) {
+      await client.execute({ sql: "update members set scope = ?, scope_at = ? where id = ?", args: [scope, now, member.id] });
+    }
+    const find = (range: string, order: "asc" | "desc", page: number) =>
+      search<RawCommit>(
+        "commits",
+        `author:${member.login} ${scope} author-date:${range}`,
+        `&sort=author-date&order=${order}&per_page=${PAGE}&page=${page}`,
+        auth,
+      );
+
+    if (member.syncedAt !== null && !isFresh(member, now)) {
+      // Re-read a couple of days so amended and force-pushed commits don't count twice.
+      const since = addDays(dayOf(member.syncedAt), -2);
+      const items: RawCommit[] = [];
+      let complete = false;
+      for (let page = 1; page <= MAX_PAGES && !complete; page++) {
+        const result = await find(`>=${since}`, "asc", page);
+        items.push(...result.items);
+        complete = result.items.length < PAGE;
+      }
+      // After a very long gap there can be more than one search returns; resume from the last one.
+      const upTo = complete ? now : Date.parse(items[items.length - 1].commit.author.date);
+      await client.batch([
+        // Local dates can run a day either side of the UTC range, so only clear what was re-read.
+        { sql: "delete from commits where member_id = ? and day > ?", args: [member.id, since] },
+        ...insert(member.id, items),
+        { sql: "update members set synced_at = ? where id = ?", args: [upTo, member.id] },
+      ], "write");
+    }
+
+    let cursor = member.syncedFrom ?? addDays(dayOf(now), 2);
+    let page = 1;
+    while (!covers(cursor, from)) {
+      const { items } = await find(`<=${addDays(cursor, 1)}`, "desc", page);
+      let next = cursor;
+      if (items.length < PAGE) {
+        next = ""; // nothing older is left
+      } else {
+        const oldest = dayOf(Date.parse(items[items.length - 1].commit.author.date));
+        if (oldest < cursor) next = oldest;
+        else if (page === MAX_PAGES) next = addDays(cursor, -1);
+      }
+      // A page that stays within the cursor's day can't move it, so read deeper instead.
+      page = next === cursor ? page + 1 : 1;
+      cursor = next;
+      await client.batch([
+        ...insert(member.id, items),
+        {
+          sql: "update members set synced_from = ?, synced_at = coalesce(synced_at, ?) where id = ?",
+          args: [cursor, now, member.id],
+        },
+      ], "write");
+    }
+  } finally {
+    await client.execute({ sql: "update members set claimed_at = 0 where id = ?", args: [member.id] });
+  }
+}
+
+let running: Promise<void> | null = null;
+
+/** Syncs everyone: the days on screen first, then the rest of that year for the champions list. */
+export function syncAll(from: string): Promise<void> {
+  running ??= (async () => {
+    for (const target of new Set([from, `${from.slice(0, 4)}-01-01`])) {
+      for (const member of await readMembers()) {
+        if (Date.now() < limitedUntil) return;
+        if (isFresh(member, Date.now()) && covers(member.syncedFrom, target)) continue;
+        try {
+          await syncMember(member, target);
+        } catch (error) {
+          if (!(error instanceof GitHubError)) throw error;
+          if (error.reason === "limited") limitedUntil = error.retryAt;
+          else console.error(`Couldn't sync ${member.login}: ${error.reason}`);
+        }
+      }
+    }
+  })().finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+/** First sync, straight after sign-in, using the member's own allowance rather than the site's. */
+export async function syncNewcomer(id: number, from: string, auth: string): Promise<void> {
+  const member = (await readMembers()).find((m) => m.id === id);
+  if (!member) return;
+  try {
+    await syncMember(member, from, auth);
+  } catch (error) {
+    if (!(error instanceof GitHubError)) throw error; // the next visit carries on from here
+  }
+}

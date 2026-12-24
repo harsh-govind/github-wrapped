@@ -4,6 +4,7 @@ import {
   getCalendar, getCommits, getProfile, getPulls, getRepos,
   type Commits, type Day, type Profile, type Pulls, type Repo,
 } from "./github";
+import { outsideRepos } from "./api";
 import { findMilestones, summarize, type Milestone, type Stats } from "./milestones";
 import { isUsername } from "./username";
 
@@ -53,11 +54,9 @@ export const loadYear = cache(async (username: string, yearText: string): Promis
     getPulls(login, year),
   ]);
 
-  const outside = new Map<string, number>();
-  for (const { repo } of pulls.ok ? pulls.data.earliest : []) {
-    if (!repo.toLowerCase().startsWith(`${login}/`)) outside.set(repo, (outside.get(repo) ?? 0) + 1);
-  }
-  const contributedTo = [...outside].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([repo]) => repo);
+  const contributedTo = outsideRepos(
+    login, pulls.ok ? pulls.data.earliest.map((pull) => pull.repo) : [], 5,
+  );
   const commits = await getCommits(login, year, contributedTo);
 
   const days = calendar.data;

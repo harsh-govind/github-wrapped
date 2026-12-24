@@ -1,8 +1,12 @@
 import { cacheLife } from "next/cache";
+import {
+  api, authenticated, commitScope, getOrgs, GitHubError, pullRepo, search,
+  type RawCommit, type RawPull, type Reason,
+} from "./api";
 
 export type Result<T> =
   | { ok: true; data: T }
-  | { ok: false; reason: "missing" | "limited" | "failed" };
+  | { ok: false; reason: Reason };
 
 export type Day = { date: string; count: number; level: number };
 
@@ -42,32 +46,6 @@ export type Commits = {
   byHour: number[];
   first: { message: string; url: string; repo: string; date: string } | null;
 };
-
-const token = process.env.GITHUB_TOKEN;
-
-const HEADERS: HeadersInit = {
-  Accept: "application/vnd.github+json",
-  "X-GitHub-Api-Version": "2022-11-28",
-  "User-Agent": "github-recap",
-  ...(token ? { Authorization: `Bearer ${token}` } : {}),
-};
-
-class GitHubError extends Error {
-  constructor(readonly reason: "missing" | "limited" | "failed") {
-    super(`GitHub request ${reason}`);
-  }
-}
-
-async function api<T>(path: string): Promise<T> {
-  const response = await fetch(`https://api.github.com${path}`, {
-    headers: HEADERS,
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (response.ok) return response.json();
-  if (response.status === 404) throw new GitHubError("missing");
-  if (response.status === 403 || response.status === 429) throw new GitHubError("limited");
-  throw new GitHubError("failed");
-}
 
 /** Successes are cached for hours. Failures are kept briefly so a retry can recover. */
 async function settle<T>(load: () => Promise<T>): Promise<Result<T>> {
@@ -174,26 +152,12 @@ export async function getRepos(login: string): Promise<Result<Repo[]>> {
   });
 }
 
-type Search<T> = { total_count: number; items: T[] };
-
-// `is:public` matters: with a personal token, search would otherwise return the token
-// owner's private work and show it to everyone.
-const search = <T>(kind: "issues" | "commits", query: string, options = "") =>
-  api<Search<T>>(`/search/${kind}?q=${encodeURIComponent(`${query} is:public`)}${options}`);
-
 export async function getPulls(login: string, year: number): Promise<Result<Pulls>> {
   "use cache";
   return settle(async () => {
-    type Raw = {
-      title: string;
-      html_url: string;
-      repository_url: string;
-      created_at: string;
-      pull_request: { merged_at: string | null };
-    };
     const created = `author:${login} created:${year}-01-01..${year}-12-31`;
     const [opened, merged, issues] = await Promise.all([
-      search<Raw>("issues", `${created} type:pr`, "&sort=created&order=asc&per_page=100"),
+      search<RawPull>("issues", `${created} type:pr`, "&sort=created&order=asc&per_page=100"),
       search("issues", `${created} type:pr is:merged`, "&per_page=1"),
       search("issues", `${created} type:issue`, "&per_page=1"),
     ]);
@@ -204,7 +168,7 @@ export async function getPulls(login: string, year: number): Promise<Result<Pull
       earliest: opened.items.map((pull) => ({
         title: pull.title,
         url: pull.html_url,
-        repo: pull.repository_url.split("/repos/")[1],
+        repo: pullRepo(pull),
         createdAt: pull.created_at.slice(0, 10),
         mergedAt: pull.pull_request.merged_at?.slice(0, 10) ?? null,
       })),
@@ -212,12 +176,7 @@ export async function getPulls(login: string, year: number): Promise<Result<Pull
   });
 }
 
-/**
- * Commits to the person's own repositories plus `otherRepos`.
- *
- * Searching by author alone counts every mirror and re-upload of a repository, which
- * inflates well-known people by orders of magnitude, so the search is always scoped.
- */
+/** Commits to the person's own repositories, their organizations and `otherRepos`. */
 export async function getCommits(
   login: string,
   year: number,
@@ -225,17 +184,11 @@ export async function getCommits(
 ): Promise<Result<Commits>> {
   "use cache";
   return settle(async () => {
-    type Raw = {
-      sha: string;
-      html_url: string;
-      commit: { message: string; author: { date: string } };
-      repository: { full_name: string };
-    };
-    const scope = [`user:${login}`, ...otherRepos.map((repo) => `repo:${repo}`)].join(" ");
+    const scope = commitScope(login, await getOrgs(login), otherRepos);
 
-    // Search returns 100 at a time, so sample evenly across the year. Without a token
+    // Search returns 100 at a time, so sample evenly across the year. Without credentials
     // there are only 10 searches a minute: quarters instead of months.
-    const months = token ? 1 : 3;
+    const months = authenticated ? 1 : 3;
     const today = new Date().toISOString().slice(0, 10);
     const windows: string[] = [];
     for (let month = 1; month <= 12; month += months) {
@@ -246,7 +199,7 @@ export async function getCommits(
     }
     const pages = await Promise.all(
       windows.map((range) =>
-        search<Raw>(
+        search<RawCommit>(
           "commits",
           `author:${login} ${scope} author-date:${range}`,
           "&sort=author-date&order=asc&per_page=100",

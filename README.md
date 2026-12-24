@@ -1,33 +1,41 @@
 # GitHub Recap
 
-Paste a GitHub profile link and see that person's year: totals on a road sign, weekly
-contributions as hills, and every milestone as a stone planted on the day it happened.
+A daily commit race. Sign in with GitHub and you're in: the most commits wins the day, the most
+days won wins the month. There is also a year in review for any public profile.
 
 ```sh
-npm install
-npm run dev     # http://localhost:3000
-npm test        # milestone and link-parsing logic
+pnpm install
+cp .env.example .env.local   # add your GitHub OAuth keys
+pnpm dev                     # http://localhost:3000
+pnpm test                    # scoring, sync and milestone logic
 ```
 
-No setup is needed. `/<username>/<year>` is a shareable address, and `/<username>/<year>/card`
-is its 1200×630 image.
-
-## Rate limits
-
-GitHub allows 10 searches a minute without a token, and a new profile uses 7, so expect about
-one uncached profile a minute. When the limit is hit the page still shows everything from the
-contribution calendar and says what is missing. For a public deployment, copy `.env.example` to
-`.env.local` and set `GITHUB_TOKEN` to a token with **no scopes**.
-
-## Where the numbers come from
-
-| Data | Source |
+| Page | What it shows |
 | --- | --- |
-| Contributions, streaks, busiest days | The public calendar on github.com. This is HTML, so a GitHub redesign could break it (`getCalendar` in `lib/github.ts`) |
-| Pull requests and issues | REST search. Milestones and per-project counts use the first 100 pull requests of the year |
-| Commits by hour and repository | REST search over the person's own repositories and the 5 they sent most pull requests to. Large totals are estimated from a sample, and labelled as such |
+| `/` | This month's race, winners calendar and standings |
+| `/race/2026-12` | The same for any month |
+| `/race/2026-12/24` | One day: podium and every member's commits |
+| `/<username>/2026` | Year in review for anyone, with a share image at `/card` |
 
-Commit search is deliberately scoped to those repositories. Searching by author alone also counts
-every mirror and re-upload of a project.
+## Rules
 
-Milestone rules live in `lib/milestones.ts`.
+- Only people who sign in are saved and compete. Looking up a year stores nothing in the database.
+- Public commits on default branches count, in your own repositories, your public organizations,
+  and up to 8 projects you recently sent pull requests to. Searching wider would also count every
+  mirror of a project.
+- A commit counts on its author's local date. A tie shares the day.
+- A win is awarded once the day is over everywhere on Earth, 12 hours after midnight UTC.
+
+## How it works
+
+- **Database** (`lib/db.ts`): libSQL, with tables for members, commits and sessions. A local file by
+  default, hosted when `DATABASE_URL` is set. Tables are created on first use.
+- **Sync** (`lib/sync.ts`): visiting a page fetches whatever is new, and older history is filled in
+  page by page. It resumes after rate limits and needs no scheduler. Winners are always worked out
+  from the stored commits.
+- **Sign-in** (`lib/auth.ts`, `app/auth`): GitHub OAuth with no scopes. The access token is used for
+  the first sync and never stored. "Leave the race" deletes everything held about a member.
+- **Scoring** (`lib/race.ts`) and **milestones** (`lib/milestones.ts`) are plain functions with tests.
+
+The contribution calendar on year pages is read from GitHub's public HTML, because its API needs a
+token. A GitHub redesign could break it (`getCalendar` in `lib/github.ts`).
