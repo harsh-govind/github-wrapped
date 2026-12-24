@@ -20,7 +20,7 @@ const DAILY: [number, string, number][] = [
   [2, "2026-03-04", 4],
   [1, "2026-03-09", 1],
   [3, "2026-04-01", 30],
-  [3, "2025-12-31", 999], // another year, so it must never count towards this one
+  [3, "2025-12-31", 999],
 ];
 before(async () => {
   await prisma.developer.createMany({
