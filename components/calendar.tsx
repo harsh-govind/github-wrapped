@@ -6,7 +6,7 @@ import { WEEKDAYS, addMonths, daysInMonth, fullDate, longMonth, plural, weekday 
 import { FIRST_DAY } from "@/lib/edition";
 import { Avatar } from "./avatar";
 
-export type DayWinner = { id: number; names: string; commits: number };
+export type DayWinner = { id: number; names: string; count: number };
 type Props = { winners: Record<string, DayWinner>; date: string; today: string; picked: boolean };
 
 /** A small month, showing who won each day. The arrows only turn its pages; picking a day opens its ranking. */
@@ -32,7 +32,7 @@ export function Calendar({ winners, date, today, picked }: Props) {
             <Link
               key={day} href={`/leaderboard/day/${day}`} scroll={false} prefetch={false} className="cell" style={style}
               aria-current={picked && day === date ? "date" : undefined}
-              aria-label={`${fullDate(day)}: ${winner ? `${winner.names}, ${plural(winner.commits, "commit")}` : "no commits"}`}
+              aria-label={`${fullDate(day)}: ${winner ? `${winner.names}, ${plural(winner.count, "contribution")}` : "no contributions"}`}
             >
               <span>{i + 1}</span>
               {winner && <Avatar id={winner.id} size={18} />}

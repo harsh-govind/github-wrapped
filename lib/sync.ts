@@ -2,12 +2,13 @@ import { commitScope, getOrgs, GitHubError, outsideRepos, pullRepo, search, auth
 import type { RawCommit, RawPull } from "./api.ts";
 import { db } from "./db.ts";
 import { addDays, dayOf } from "./dates.ts";
-import { FIRST_DAY, LAST_DAY } from "./edition.ts";
+import { fetchCalendar } from "./calendar.ts";
+import { FIRST_DAY, LAST_DAY, YEAR } from "./edition.ts";
 
 /**
- * Keeps each member's commits in the database.
+ * Keeps each member's contributions and public commits in the database.
  *
- * Two moves: "head" picks up new commits since the last visit, and "backfill" walks
+ * Commits take two moves: "head" picks up new commits since the last visit, and "backfill" walks
  * backwards a page at a time. Every page is saved with its position, so a rate limit or a
  * restart only pauses the walk. Nothing needs a scheduler: a visit catches up on whatever
  * was missed.
@@ -55,10 +56,40 @@ async function readMembers(): Promise<Member[]> {
   }));
 }
 
-/** Whether this person's commits back to `from` are still on their way. */
-export async function isLoading(id: number, from: string): Promise<boolean> {
-  const { rows } = await (await db()).execute({ sql: "select synced_from from members where id = ?", args: [id] });
-  return rows.length > 0 && !covers(rows[0].synced_from as string | null, from);
+/** Whether this person's contributions are still on their way. */
+export async function isLoading(id: number): Promise<boolean> {
+  const { rows } = await (await db()).execute({ sql: "select 1 from calendars where member_id = ?", args: [id] });
+  return rows.length === 0;
+}
+
+/** Reads someone's whole calendar and replaces what was there. One request covers the year. */
+async function syncCalendar(id: number, login: string): Promise<void> {
+  const days = await fetchCalendar(login, YEAR);
+  await (await db()).batch([
+    { sql: "delete from contributions where member_id = ?", args: [id] },
+    ...days.filter(({ count }) => count > 0).map(({ date, count }) => ({
+      sql: "insert into contributions (member_id, day, count) values (?, ?, ?)", args: [id, date, count],
+    })),
+    { sql: "insert or replace into calendars (member_id, read_at) values (?, ?)", args: [id, Date.now()] },
+  ], "write");
+}
+
+/** Everyone whose calendar is due, most overdue first. This is what the ranking depends on. */
+async function syncCalendars(deadline: number): Promise<void> {
+  const { rows } = await (await db()).execute(
+    "select m.id, m.login, c.read_at from members m left join calendars c on c.member_id = m.id order by c.read_at is not null, c.read_at",
+  );
+  for (const row of rows) {
+    if (Date.now() > deadline) return;
+    if (isFresh({ syncedAt: row.read_at === null ? null : Number(row.read_at) }, Date.now())) continue;
+    try {
+      await syncCalendar(Number(row.id), String(row.login));
+    } catch (error) {
+      if (!(error instanceof GitHubError)) throw error;
+      if (error.reason === "limited") return;
+      console.error(`Couldn't read ${row.login}'s calendar: ${error.reason}`);
+    }
+  }
 }
 
 async function findScope(member: Member, auth?: string): Promise<string> {
@@ -78,16 +109,6 @@ const insert = (id: number, items: RawCommit[]) =>
       commit.message.split("\n")[0].slice(0, 300), html_url,
     ],
   }));
-
-/** Recounts a member's days between two dates, both included. */
-const recount = (id: number, from: string, to: string) => [
-  { sql: "delete from daily where member_id = ? and day between ? and ?", args: [id, from, to] },
-  {
-    sql: `insert into daily (member_id, day, commits)
-          select member_id, day, count(*) from commits where member_id = ? and day between ? and ? group by member_id, day`,
-    args: [id, from, to],
-  },
-];
 
 /** Brings one member up to date, with history back to `from`. */
 export async function syncMember(member: Member, from: string, auth?: string, deadline = Infinity): Promise<void> {
@@ -128,7 +149,6 @@ export async function syncMember(member: Member, from: string, auth?: string, de
         // Local dates can run a day either side of the UTC range, so only clear what was re-read.
         { sql: "delete from commits where member_id = ? and day > ?", args: [member.id, since] },
         ...insert(member.id, items),
-        ...recount(member.id, since, "9999-12-31"),
         { sql: "update members set synced_at = ? where id = ?", args: [upTo, member.id] },
       ], "write");
     }
@@ -148,10 +168,8 @@ export async function syncMember(member: Member, from: string, auth?: string, de
       // A page that stays within the cursor's day can't move it, so read deeper instead.
       page = next === cursor ? page + 1 : 1;
       cursor = next;
-      const touched = items.map((item) => item.commit.author.date.slice(0, 10)).sort();
       await client.batch([
         ...insert(member.id, items),
-        ...(touched.length ? recount(member.id, touched[0], touched[touched.length - 1]) : []),
         {
           sql: "update members set synced_from = ?, synced_at = coalesce(synced_at, ?) where id = ?",
           args: [cursor, now, member.id],
@@ -168,10 +186,11 @@ let running: Promise<void> | null = null;
 /** Short enough to finish within a serverless request; the next visit carries on. */
 const BUDGET = 45_000;
 
-/** Syncs everyone, most overdue first. The days on screen come before the rest of the year. */
+/** Syncs everyone, most overdue first: contributions for the ranking, then commits for the day views. The days on screen come before the rest of the year. */
 export function syncAll(from: string): Promise<void> {
   running ??= (async () => {
     const deadline = Date.now() + BUDGET;
+    await syncCalendars(deadline);
     for (const target of new Set([from, FIRST_DAY])) {
       for (const member of await readMembers()) {
         if (Date.now() < limitedUntil || Date.now() > deadline) return;
@@ -196,6 +215,7 @@ export async function syncNewcomer(id: number, from: string, auth: string): Prom
   const member = (await readMembers()).find((m) => m.id === id);
   if (!member) return;
   try {
+    await syncCalendar(member.id, member.login);
     await syncMember(member, from, auth);
   } catch (error) {
     if (!(error instanceof GitHubError)) throw error; // the next visit carries on from here

@@ -23,7 +23,7 @@ const PAST: Record<Exclude<Period, "year">, string> = { day: "Every day so far."
 
 export const metadata: Metadata = {
   title: "Leaderboard",
-  description: `Who made the most public commits each day, week and month of ${YEAR}.`,
+  description: `Who made the most GitHub contributions each day, week and month of ${YEAR}.`,
 };
 
 export default function LeaderboardPage(props: Props) {
@@ -56,7 +56,7 @@ async function Board({ params, searchParams }: Props) {
   const [board, history, waiting, daily] = await Promise.all([
     ranking(period, date, page, 10, me?.id),
     period === "year" ? null : winners(period, past, 7),
-    me ? isLoading(me.id, from) : false,
+    me ? isLoading(me.id) : false,
     winners("day", 1, 366),
   ]);
   const base = asked ? `/leaderboard/${period}/${asked}` : `/leaderboard/${period}`;
@@ -64,8 +64,8 @@ async function Board({ params, searchParams }: Props) {
     const values = Object.entries({ page, past, ...next }).filter(([, n]) => n > 1).map(([key, n]) => [key, String(n)]);
     return values.length ? `${base}?${new URLSearchParams(values)}` : base;
   };
-  const byDay = Object.fromEntries(daily.items.filter(({ people }) => people.length > 0).map(({ start, people, commits }) => [
-    start, { id: people[0].id, names: people.map(({ login }) => login).join(" and "), commits },
+  const byDay = Object.fromEntries(daily.items.filter(({ people }) => people.length > 0).map(({ start, people, count }) => [
+    start, { id: people[0].id, names: people.map(({ login }) => login).join(" and "), count },
   ]));
   const earlier = step(period, date, -1);
   const later = step(period, date, 1);
@@ -89,7 +89,7 @@ async function Board({ params, searchParams }: Props) {
               {later && later <= today ? <Link href={`/leaderboard/${period}/${later}`} scroll={false} aria-label="Next">→</Link> : <span aria-hidden="true">→</span>}
             </span>
           )}
-          <p>Public commits only. <Link href="/policy#counting">How it counts</Link></p>
+          <p>GitHub contributions. <Link href="/policy#counting">How it counts</Link></p>
         </div>
       </header>
 
@@ -117,10 +117,10 @@ async function Ranking({ period, date, board, me, waiting, pager }: RankingProps
   const commits = period === "day" ? await dayCommits(date, rows.map((row) => row.id), 20) : null;
   return (
     <>
-      {waiting && <p className="notice" role="status">Fetching your commits from GitHub. This page updates by itself.<Refresher /></p>}
+      {waiting && <p className="notice" role="status">Fetching your contributions from GitHub. This page updates by itself.<Refresher /></p>}
       {board.total === 0 ? (
         <p className="empty">
-          No commits {period === "year" ? "yet" : "here"}.{" "}
+          No contributions {period === "year" ? "yet" : "here"}.{" "}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           {!me && <><a href="/auth/login">Sign in</a> to be the first.</>}
         </p>
@@ -156,7 +156,7 @@ function Place({ row, index, mine, pinned, period, commits }: PlaceProps) {
           <span className="row-dim">{plural(row.daysWon, "day")} won</span>
         </>
       )}
-      <span className="row-score">{plural(row.commits, "commit")}</span>
+      <span className="row-score">{plural(row.count, "contribution")}</span>
     </>
   );
   const flags = { "data-first": row.place === 1 || undefined, "data-mine": mine || undefined, "data-pinned": pinned || undefined, style: { "--i": index } as CSSProperties };
@@ -169,7 +169,7 @@ function Place({ row, index, mine, pinned, period, commits }: PlaceProps) {
           {commits.map((commit) => (
             <li key={commit.sha}><time>{commit.time}</time><a href={commit.url}>{commit.message || commit.sha.slice(0, 7)}</a><span>{commit.repo}</span></li>
           ))}
-          {row.commits > commits.length && <li className="more">and {number(row.commits - commits.length)} more</li>}
+          {row.count > commits.length && <li className="more">{commits.length ? "and " : ""}{plural(row.count - commits.length, commits.length ? "more contribution" : "contribution")}, private or not a public commit</li>}
         </ol>
       </details>
     </li>
@@ -190,7 +190,7 @@ function History({ period, items }: { period: Exclude<Period, "year">; items: Wi
             {!winner.over && <em>leading</em>}
           </span>
           <span className="row-dim">out of {plural(winner.field, "person", "people")}</span>
-          <span className="row-score">{plural(winner.commits, "commit")}</span>
+          <span className="row-score">{plural(winner.count, "contribution")}</span>
         </li>
       ))}
     </ol>

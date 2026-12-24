@@ -43,14 +43,13 @@ white or black, by itself, next to things that come from or link to GitHub.
 
 - Anyone can look up any public profile, and nothing about them goes in the database. Only people
   who sign in are saved and ranked.
-- The most public commits in a period wins it. A tie shares the win.
-- Commits count on default branches, in your own repositories, your public organizations, and up to
-  8 projects you recently sent pull requests to. Searching wider would count every mirror of a project.
-- A commit counts on its author's local date. A result is final 12 hours after midnight UTC, when the
-  day is over everywhere.
+- The most GitHub contributions in a period wins it. A tie shares the win.
+- It is the count on a person's profile, so private work is included only if they show it there. Those
+  numbers can't be checked by anyone else.
+- A result is final 12 hours after midnight UTC, when the day is over everywhere.
 
-Recaps show GitHub's own contribution count, which can include private work. The leaderboard only
-counts public commits, so the two numbers differ.
+Opening a person on a day view lists the public commits found for them: default branches in their own
+repositories, their public organizations, and up to 8 projects they recently sent pull requests to.
 
 ## How it works
 
@@ -64,7 +63,7 @@ counts public commits, so the two numbers differ.
 - **Card** (`app/[username]/card`): an image drawn on request, also used for link previews.
 - **Badges** (`lib/badges.ts`): one per family, showing the best tier. The seals are drawn from a formula
   in `lib/seal.ts`, and higher tiers are finer.
-- **Leaderboard** (`lib/ranking.ts`, `lib/periods.ts`): SQL over a table of commits per person per day.
+- **Leaderboard** (`lib/ranking.ts`, `lib/periods.ts`): SQL over a table of contributions per person per day.
 - **Sync** (`lib/sync.ts`): visiting the leaderboard fetches whatever is new and fills in the rest of the
   year a page at a time. It resumes after rate limits and needs no scheduler.
 - **Sign-in** (`lib/auth.ts`, `app/auth`): GitHub OAuth with no scopes. The access token is used for the

@@ -27,7 +27,7 @@ before(async () => {
       sql: "insert into members (id, login, name, joined_at) values (?, ?, ?, ?)", args: [i + 1, login, login, i],
     })),
     ...DAILY.flatMap(([id, day, n]) => [
-      { sql: "insert into daily (member_id, day, commits) values (?, ?, ?)", args: [id, day, n] },
+      { sql: "insert into contributions (member_id, day, count) values (?, ?, ?)", args: [id, day, n] },
       ...Array.from({ length: n }, (_, i) => ({
         sql: "insert into commits (member_id, sha, day, authored_at, repo, message, url) values (?, ?, ?, ?, 'a/b', 'm', 'u')",
         args: [id, `${day}-${i}`, day, `${day}T${String(9 + (i % 3)).padStart(2, "0")}:00:00Z`],
@@ -52,11 +52,9 @@ test("periods stay inside the edition", () => {
 test("ranking by commits, with ties, days won and pages", async () => {
   const day = await ranking("day", "2026-03-04", 1, 10);
   assert.deepEqual(day.items.map((r) => [r.login, r.place, r.daysWon]), [["ada", 1, 1], ["bob", 1, 1]]);
-  assert.equal(day.items[0].shape.length, 24);
-  assert.equal(day.items[0].shape[9], 2);
 
   const month = await ranking("month", "2026-03-20", 1, 10);
-  assert.deepEqual(month.items.map((r) => [r.login, r.commits, r.daysWon, r.activeDays]), [["bob", 15, 2, 3], ["ada", 11, 3, 4]]);
+  assert.deepEqual(month.items.map((r) => [r.login, r.count, r.daysWon, r.activeDays]), [["bob", 15, 2, 3], ["ada", 11, 3, 4]]);
   assert.equal(month.items[0].shape.reduce((a, b) => a + b), 15);
 
   const second = await ranking("year", "2026-01-01", 2, 2, 3);
@@ -67,7 +65,7 @@ test("ranking by commits, with ties, days won and pages", async () => {
 
 test("winners of every past day, week and month", async () => {
   const days = await winners("day", 1, 3);
-  assert.deepEqual(days.items.map((w) => [w.start, w.people.map((p) => p.login).join("+"), w.commits]), [
+  assert.deepEqual(days.items.map((w) => [w.start, w.people.map((p) => p.login).join("+"), w.count]), [
     ["2026-04-01", "cyd", 30], ["2026-03-09", "ada", 1], ["2026-03-04", "ada+bob", 4],
   ]);
   assert.deepEqual([days.total, days.pages], [5, 2]);

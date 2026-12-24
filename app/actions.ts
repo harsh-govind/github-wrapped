@@ -32,7 +32,8 @@ export async function leave() {
   if (me) {
     await endSession();
     await (await db()).batch([
-      { sql: "delete from daily where member_id = ?", args: [me.id] },
+      { sql: "delete from contributions where member_id = ?", args: [me.id] },
+      { sql: "delete from calendars where member_id = ?", args: [me.id] },
       { sql: "delete from sessions where member_id = ?", args: [me.id] },
       { sql: "delete from commits where member_id = ?", args: [me.id] },
       { sql: "delete from members where id = ?", args: [me.id] },

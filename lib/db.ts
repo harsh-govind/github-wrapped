@@ -28,17 +28,21 @@ const SCHEMA = [
     primary key (member_id, sha)
   )`,
   `create index if not exists commits_by_day on commits (day, member_id)`,
-  // Commits per person per day, kept in step with "commits" so rankings never count rows.
-  `create table if not exists daily (
+  // GitHub's contribution count per person per day. The leaderboard is worked out from this.
+  `create table if not exists contributions (
     member_id integer not null references members(id) on delete cascade,
     day text not null,
-    commits integer not null,
+    count integer not null,
     primary key (day, member_id)
   ) without rowid`,
-  `create index if not exists daily_by_member on daily (member_id, day)`,
-  `insert into daily (member_id, day, commits)
-    select member_id, day, count(*) from commits
-    where not exists (select 1 from daily) group by member_id, day`,
+  `create index if not exists contributions_by_member on contributions (member_id, day)`,
+  // When each person's calendar was last read.
+  `create table if not exists calendars (
+    member_id integer primary key references members(id) on delete cascade,
+    read_at integer not null
+  )`,
+  // An earlier version ranked by commits and kept their daily totals here.
+  `drop table if exists daily`,
   `create table if not exists sessions (
     token_hash text primary key,
     member_id integer not null references members(id) on delete cascade,

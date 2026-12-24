@@ -17,6 +17,10 @@ let searches = 0;
 /** A stand-in for GitHub's search: filters by UTC day, sorts, and serves pages of 100. */
 globalThis.fetch = (async (input: string) => {
   const url = new URL(input);
+  if (url.pathname.endsWith("/contributions")) {
+    return new Response(`<td data-date="2026-01-05" id="d1" data-level="2"></td><td data-date="2026-01-06" id="d2" data-level="0"></td>
+      <tool-tip for="d1">1,204 contributions on January 5th.</tool-tip><tool-tip for="d2">No contributions on January 6th.</tool-tip>`);
+  }
   if (url.pathname.endsWith("/orgs")) return Response.json([{ login: "acme" }]);
   if (url.pathname === "/search/issues") return Response.json({ total_count: 0, items: [] });
   if (++searches > failAfter) return new Response("", { status: 403, headers: { "retry-after": "0.001" } });
@@ -45,7 +49,7 @@ const member = async () => (await (await db()).execute("select * from members"))
 beforeEach(async () => {
   remote = []; failAfter = Infinity; searches = 0;
   await (await db()).batch([
-    "delete from commits", "delete from daily", "delete from members",
+    "delete from commits", "delete from contributions", "delete from calendars", "delete from members",
     "insert into members (id, login, name, joined_at) values (1, 'ada', 'Ada', 0)",
   ], "write");
 });
@@ -55,7 +59,7 @@ test("stores commits under the author's local day", async () => {
   await syncAll(addDays(today, -10));
   assert.deepEqual(await rows(), [`a ${addDays(today, -3)}`, `b ${addDays(today, -3)}`]);
   assert.equal((await member()).synced_from, "");
-  assert.equal(await isLoading(1, addDays(today, -10)), false);
+  assert.equal(await isLoading(1), false);
 });
 
 test("reads days with more commits than one page", async () => {
@@ -84,7 +88,13 @@ test("picks up new commits and drops ones that were force-pushed away", async ()
   remote = [remote[0], { sha: "after-amend", at: `${today}T00:00:01Z` }];
   await syncAll(addDays(today, -60));
   assert.deepEqual((await rows()).map((r) => r.split(" ")[0]), ["after-amend", "old"]);
-  // The daily counts follow, so the replaced commit isn't counted twice.
-  const { rows: counts } = await (await db()).execute("select day, commits from daily order by day");
-  assert.deepEqual(counts.map((r) => [r.day, r.commits]), [[addDays(today, -40), 1], [today, 1]]);
+});
+
+test("contributions come from the calendar, whatever the commits say", async () => {
+  assert.equal(await isLoading(1), true);
+  remote = [{ sha: "a", at: `${addDays(today, -3)}T12:00:00Z` }];
+  await syncAll(addDays(today, -10));
+  const { rows: counts } = await (await db()).execute("select day, count from contributions");
+  assert.deepEqual(counts.map((r) => [r.day, r.count]), [["2026-01-05", 1204]]);
+  assert.equal(await isLoading(1), false);
 });

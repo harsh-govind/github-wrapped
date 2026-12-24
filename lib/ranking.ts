@@ -4,22 +4,22 @@ import { currentDay, FIRST_DAY, LAST_DAY } from "./edition.ts";
 import { bucket, span, type Period } from "./periods.ts";
 
 /**
- * The leaderboard. One rule everywhere: the most commits in the period wins, and a tie is
- * shared. Everything is computed from the `daily` table, so nothing here can go stale.
+ * The leaderboard. One rule everywhere: the most contributions in the period wins, and a tie is
+ * shared. Everything is computed from the `contributions` table, so nothing here can go stale.
  */
 
 export type Person = { id: number; login: string; name: string };
 export type Row = Person & {
   place: number;
-  commits: number;
+  count: number;
   activeDays: number;
   /** Finished days won within the period. */
   daysWon: number;
-  /** Commits over the period, split into even steps: hours, days, weeks or months. */
+  /** Contributions over the period, split into even steps. */
   shape: number[];
 };
 export type Page<T> = { items: T[]; total: number; page: number; pages: number };
-export type Winner = { start: string; people: Person[]; commits: number; field: number; total: number; over: boolean };
+export type Winner = { start: string; people: Person[]; count: number; field: number; total: number; over: boolean };
 
 /** The latest day that has ended everywhere on Earth. */
 export function lastFinishedDay(now = Date.now()): string {
@@ -30,18 +30,18 @@ export function lastFinishedDay(now = Date.now()): string {
 
 const RANKED = `
   with totals as (
-    select member_id, sum(commits) as commits, count(*) as active
-    from daily where day between ?1 and ?2 group by member_id
+    select member_id, sum(count) as count, count(*) as active
+    from contributions where day between ?1 and ?2 group by member_id
   ),
   ranked as (
-    select *, rank() over (order by commits desc) as place, count(*) over () as people from totals
+    select *, rank() over (order by count desc) as place, count(*) over () as people from totals
   ),
   days as (
-    select member_id, rank() over (partition by day order by commits desc) as r
-    from daily where day between ?1 and ?2 and day <= ?3
+    select member_id, rank() over (partition by day order by count desc) as r
+    from contributions where day between ?1 and ?2 and day <= ?3
   ),
   wins as (select member_id, count(*) as won from days where r = 1 group by member_id)
-  select m.id, m.login, m.name, ranked.place, ranked.commits, ranked.active, ranked.people,
+  select m.id, m.login, m.name, ranked.place, ranked.count, ranked.active, ranked.people,
          coalesce(wins.won, 0) as won
   from ranked join members m on m.id = ranked.member_id
   left join wins on wins.member_id = ranked.member_id`;
@@ -49,7 +49,7 @@ const RANKED = `
 type Raw = Record<string, unknown>;
 const person = (row: Raw): Person => ({ id: Number(row.id), login: String(row.login), name: String(row.name) });
 const toRow = (row: Raw): Row => ({
-  ...person(row), place: Number(row.place), commits: Number(row.commits),
+  ...person(row), place: Number(row.place), count: Number(row.count),
   activeDays: Number(row.active), daysWon: Number(row.won), shape: [],
 });
 
@@ -83,34 +83,23 @@ export async function ranking(
 }
 
 async function addShapes(period: Period, from: string, to: string, rows: Row[]) {
-  if (rows.length === 0) return;
+  if (rows.length === 0 || period === "day") return;
   const client = await db();
   const ids = rows.map((row) => row.id);
   const marks = ids.map(() => "?").join();
   const byId = new Map(rows.map((row) => [row.id, row]));
 
-  if (period === "day") {
-    const { rows: hours } = await client.execute({
-      sql: `select member_id, cast(substr(authored_at, 12, 2) as integer) as step, count(*) as commits
-            from commits where day = ? and member_id in (${marks}) group by member_id, step`,
-      args: [from, ...ids],
-    });
-    for (const row of rows) row.shape = new Array(24).fill(0);
-    for (const hour of hours) byId.get(Number(hour.member_id))!.shape[Number(hour.step)] = Number(hour.commits);
-    return;
-  }
-
   const { rows: days } = await client.execute({
-    sql: `select member_id, day, commits from daily where day between ? and ? and member_id in (${marks})`,
+    sql: `select member_id, day, count from contributions where day between ? and ? and member_id in (${marks})`,
     args: [from, to, ...ids],
   });
   const length = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
   const steps = Math.min(length, 52);
   for (const row of rows) row.shape = new Array(steps).fill(0);
-  for (const { member_id, day, commits } of days) {
+  for (const { member_id, day, count } of days) {
     const index = Math.round((Date.parse(String(day)) - Date.parse(from)) / 86_400_000);
     const at = Math.min(steps - 1, Math.floor((index / length) * steps));
-    byId.get(Number(member_id))!.shape[at] += Number(commits);
+    byId.get(Number(member_id))!.shape[at] += Number(count);
   }
 }
 
@@ -121,16 +110,16 @@ export async function winners(
   const client = await db();
   const ranked = `
     with sums as (
-      select ${bucket[period]} as start, member_id, sum(commits) as commits
-      from daily where day between ?1 and ?2 group by start, member_id
+      select ${bucket[period]} as start, member_id, sum(count) as count
+      from contributions where day between ?1 and ?2 group by start, member_id
     ),
     ranked as (
-      select *, rank() over (partition by start order by commits desc) as r,
-             count(*) over (partition by start) as field, sum(commits) over (partition by start) as total
+      select *, rank() over (partition by start order by count desc) as r,
+             count(*) over (partition by start) as field, sum(count) over (partition by start) as total
       from sums
     ),
     best as (
-      select start, group_concat(member_id) as ids, max(commits) as commits, max(field) as field, max(total) as total
+      select start, group_concat(member_id) as ids, max(count) as count, max(field) as field, max(total) as total
       from ranked where r = 1 group by start
     )
     select *, count(*) over () as periods from best order by start desc limit ?3 offset ?4`;
@@ -155,7 +144,7 @@ export async function winners(
       return {
         start,
         people: String(row.ids).split(",").map((id) => people.get(Number(id))).filter((p) => p !== undefined),
-        commits: Number(row.commits), field: Number(row.field), total: Number(row.total),
+        count: Number(row.count), field: Number(row.field), total: Number(row.total),
         over: span(period, start).to <= finished,
       };
     }),
@@ -163,10 +152,10 @@ export async function winners(
   };
 }
 
-/** The latest day anyone committed, which is the most useful day to open on. */
+/** The latest day anyone was active, which is the most useful day to open on. */
 export async function latestDay(): Promise<string> {
   const { rows } = await (await db()).execute({
-    sql: "select max(day) as day from daily where day between ? and ?", args: [FIRST_DAY, LAST_DAY],
+    sql: "select max(day) as day from contributions where day between ? and ?", args: [FIRST_DAY, LAST_DAY],
   });
   return rows[0]?.day ? String(rows[0].day) : currentDay();
 }
@@ -204,9 +193,9 @@ export async function raceRecord(login: string): Promise<{ daysWon: number; mont
   const count = async (period: "day" | "month") => {
     const { rows: won } = await client.execute({
       sql: `with sums as (
-              select ${bucket[period]} as start, member_id, sum(commits) as commits
-              from daily where day between ?1 and ?2 group by start, member_id
-            ), ranked as (select *, rank() over (partition by start order by commits desc) as r from sums)
+              select ${bucket[period]} as start, member_id, sum(count) as count
+              from contributions where day between ?1 and ?2 group by start, member_id
+            ), ranked as (select *, rank() over (partition by start order by count desc) as r from sums)
             select start from ranked where r = 1 and member_id = ?3`,
       args: [FIRST_DAY, LAST_DAY, id],
     });

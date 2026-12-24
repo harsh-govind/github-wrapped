@@ -50,6 +50,7 @@ export default function PolicyPage() {
             <p>Signing in puts you on the public leaderboard. We ask GitHub for no permissions beyond who you are, and we keep:</p>
             <ul>
               <li>your GitHub id, username and display name</li>
+              <li>how many contributions GitHub shows for you on each day</li>
               <li>your public commits: date and time, repository, first line of the message and a link</li>
               <li>which repositories and organizations to look in for those commits</li>
               <li>a record that you’re signed in, for up to 60 days</li>
@@ -87,8 +88,9 @@ export default function PolicyPage() {
           <h2>How the leaderboard counts</h2>
           <div>
             <p>
-              The most public commits wins, and a tie shares the win. Commits count on default branches in your own
-              repositories, your public organizations and projects you send pull requests to, on your local date. A
+              The most GitHub contributions wins, and a tie shares the win. It is the same number GitHub shows on your
+              profile: commits, pull requests, issues and reviews. Private work counts only if you chose to show it on
+              your profile, and only as a number. Nobody can check private counts, so treat this as a bit of fun. A
               result is final 12 hours after midnight UTC.
             </p>
           </div>
@@ -98,8 +100,7 @@ export default function PolicyPage() {
           <h2>If a number looks wrong</h2>
           <div>
             <p>
-              Recaps are for fun. GitHub limits how much we can ask for, so some details can be missing or late, and the
-              leaderboard only counts public commits we can find. GitHub’s own pages are always the reference.
+              Recaps are for fun. GitHub limits how much we can ask for, so some details can be missing or late. GitHub’s own pages are always the reference.
             </p>
           </div>
         </Scrub>

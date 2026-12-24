@@ -230,7 +230,7 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .board .notice { margin-bottom: 12px; }
 .board { padding-bottom: 20px; }
 .row { display: grid; grid-template-columns: 1.5rem auto minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 52px; font-size: 1.05rem; letter-spacing: -0.015em; }
-.row.full { grid-template-columns: 1.5rem auto minmax(7rem, 1fr) 240px 7rem 6rem 7.5rem; }
+.row.full { grid-template-columns: 1.5rem auto minmax(7rem, 1fr) 200px 7.5rem 7rem 10rem; }
 .row-place { color: var(--muted); font-variant-numeric: tabular-nums; }
 [data-first] :is(.row-place, .row-score) { color: var(--green); }
 .row > a, .row-name { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -270,7 +270,7 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .cell[data-future] { background: none; color: #4d4d55; }
 a.cell:not([aria-current]):hover { background: #232328; }
 .cell[aria-current] { background: var(--green); color: #04140b; font-weight: 600; }
-.past { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) auto 7.5rem; }
+.past { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) auto 10rem; }
 .past-people { display: flex; align-items: center; gap: 14px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .past-people > span:has(.avatar) { display: flex; align-items: center; gap: 8px; }
 

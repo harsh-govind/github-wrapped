@@ -61,7 +61,7 @@ async function Leaders() {
               <span className="row-place">{row.place}</span>
               <Avatar id={row.id} size={32} />
               <Link href={`/${row.login}`} prefetch={false}>{row.login}</Link>
-              <span className="row-score">{plural(row.commits, "commit")}</span>
+              <span className="row-score">{plural(row.count, "contribution")}</span>
             </li>
           ))}
         </ol>
