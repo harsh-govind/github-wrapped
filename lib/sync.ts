@@ -2,6 +2,7 @@ import { commitScope, getOrgs, GitHubError, outsideRepos, pullRepo, search, auth
 import type { RawCommit, RawPull } from "./api.ts";
 import { db } from "./db.ts";
 import { addDays, dayOf } from "./dates.ts";
+import { FIRST_DAY, LAST_DAY } from "./edition.ts";
 
 /**
  * Keeps each member's commits in the database.
@@ -34,8 +35,11 @@ let limitedUntil = 0;
 export const covers = (syncedFrom: string | null, day: string) =>
   syncedFrom !== null && (syncedFrom === "" || addDays(syncedFrom, 2) <= day);
 
+/** Two days after the edition ends, every time zone is done and there is nothing left to fetch. */
+const CLOSED = Date.parse(`${addDays(LAST_DAY, 3)}T00:00:00Z`);
+
 const isFresh = (member: Pick<Member, "syncedAt">, now: number) =>
-  member.syncedAt !== null && now - member.syncedAt < FRESH_FOR;
+  member.syncedAt !== null && (now - member.syncedAt < FRESH_FOR || member.syncedAt >= CLOSED);
 
 async function readMembers(): Promise<Member[]> {
   const { rows } = await (await db()).execute(
@@ -51,10 +55,10 @@ async function readMembers(): Promise<Member[]> {
   }));
 }
 
-/** Whether `syncAll` would have anything to do for this day range. */
-export async function isStale(from: string): Promise<boolean> {
-  const now = Date.now();
-  return (await readMembers()).some((m) => !isFresh(m, now) || !covers(m.syncedFrom, from));
+/** Whether this person's commits back to `from` are still on their way. */
+export async function isLoading(id: number, from: string): Promise<boolean> {
+  const { rows } = await (await db()).execute({ sql: "select synced_from from members where id = ?", args: [id] });
+  return rows.length > 0 && !covers(rows[0].synced_from as string | null, from);
 }
 
 async function findScope(member: Member, auth?: string): Promise<string> {
@@ -75,8 +79,18 @@ const insert = (id: number, items: RawCommit[]) =>
     ],
   }));
 
+/** Recounts a member's days between two dates, both included. */
+const recount = (id: number, from: string, to: string) => [
+  { sql: "delete from daily where member_id = ? and day between ? and ?", args: [id, from, to] },
+  {
+    sql: `insert into daily (member_id, day, commits)
+          select member_id, day, count(*) from commits where member_id = ? and day between ? and ? group by member_id, day`,
+    args: [id, from, to],
+  },
+];
+
 /** Brings one member up to date, with history back to `from`. */
-export async function syncMember(member: Member, from: string, auth?: string): Promise<void> {
+export async function syncMember(member: Member, from: string, auth?: string, deadline = Infinity): Promise<void> {
   const client = await db();
   const now = Date.now();
   const claim = await client.execute({
@@ -114,13 +128,14 @@ export async function syncMember(member: Member, from: string, auth?: string): P
         // Local dates can run a day either side of the UTC range, so only clear what was re-read.
         { sql: "delete from commits where member_id = ? and day > ?", args: [member.id, since] },
         ...insert(member.id, items),
+        ...recount(member.id, since, "9999-12-31"),
         { sql: "update members set synced_at = ? where id = ?", args: [upTo, member.id] },
       ], "write");
     }
 
     let cursor = member.syncedFrom ?? addDays(dayOf(now), 2);
     let page = 1;
-    while (!covers(cursor, from)) {
+    while (!covers(cursor, from) && Date.now() < deadline) {
       const { items } = await find(`<=${addDays(cursor, 1)}`, "desc", page);
       let next = cursor;
       if (items.length < PAGE) {
@@ -133,8 +148,10 @@ export async function syncMember(member: Member, from: string, auth?: string): P
       // A page that stays within the cursor's day can't move it, so read deeper instead.
       page = next === cursor ? page + 1 : 1;
       cursor = next;
+      const touched = items.map((item) => item.commit.author.date.slice(0, 10)).sort();
       await client.batch([
         ...insert(member.id, items),
+        ...(touched.length ? recount(member.id, touched[0], touched[touched.length - 1]) : []),
         {
           sql: "update members set synced_from = ?, synced_at = coalesce(synced_at, ?) where id = ?",
           args: [cursor, now, member.id],
@@ -148,15 +165,19 @@ export async function syncMember(member: Member, from: string, auth?: string): P
 
 let running: Promise<void> | null = null;
 
-/** Syncs everyone: the days on screen first, then the rest of that year for the champions list. */
+/** Short enough to finish within a serverless request; the next visit carries on. */
+const BUDGET = 45_000;
+
+/** Syncs everyone, most overdue first. The days on screen come before the rest of the year. */
 export function syncAll(from: string): Promise<void> {
   running ??= (async () => {
-    for (const target of new Set([from, `${from.slice(0, 4)}-01-01`])) {
+    const deadline = Date.now() + BUDGET;
+    for (const target of new Set([from, FIRST_DAY])) {
       for (const member of await readMembers()) {
-        if (Date.now() < limitedUntil) return;
+        if (Date.now() < limitedUntil || Date.now() > deadline) return;
         if (isFresh(member, Date.now()) && covers(member.syncedFrom, target)) continue;
         try {
-          await syncMember(member, target);
+          await syncMember(member, target, undefined, deadline);
         } catch (error) {
           if (!(error instanceof GitHubError)) throw error;
           if (error.reason === "limited") limitedUntil = error.retryAt;

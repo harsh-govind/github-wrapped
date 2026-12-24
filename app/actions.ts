@@ -15,10 +15,10 @@ export async function lookUp(_: LookupState, form: FormData): Promise<LookupStat
       value,
       error: value.trim()
         ? "That doesn’t look like a GitHub profile. Try github.com/name."
-        : "Enter a GitHub profile link or username.",
+        : "Enter a GitHub username or profile link.",
     };
   }
-  redirect(`/${username}/${new Date().getUTCFullYear()}`);
+  redirect(`/${username}`);
 }
 
 export async function signOut() {
@@ -32,6 +32,7 @@ export async function leave() {
   if (me) {
     await endSession();
     await (await db()).batch([
+      { sql: "delete from daily where member_id = ?", args: [me.id] },
       { sql: "delete from sessions where member_id = ?", args: [me.id] },
       { sql: "delete from commits where member_id = ?", args: [me.id] },
       { sql: "delete from members where id = ?", args: [me.id] },

@@ -94,7 +94,6 @@ type Input = {
   login: string;
   year: number;
   days: Day[];
-  previousTotal: number | null;
   profile: Profile | null;
   repos: Repo[] | null;
   pulls: Pulls | null;
@@ -102,7 +101,7 @@ type Input = {
 };
 
 export function findMilestones(input: Input): Milestone[] {
-  const { login, year, days, previousTotal, profile, repos, pulls, commits } = input;
+  const { login, year, days, profile, repos, pulls, commits } = input;
   const found: Milestone[] = [];
   const inYear = (date: string | null | undefined) => date?.startsWith(`${year}-`) ?? false;
 
@@ -132,15 +131,6 @@ export function findMilestones(input: Input): Milestone[] {
         kind: "contributions",
         title: `${number(step)} contributions`,
         detail: `Day ${dayOfYear(date) + 1} of the year`,
-      });
-    }
-    if (previousTotal && before <= previousTotal && running > previousTotal) {
-      found.push({
-        id: "passed-last-year",
-        date,
-        kind: "contributions",
-        title: `Passed the whole of ${year - 1}`,
-        detail: `${year - 1} ended on ${plural(previousTotal, "contribution")}`,
       });
     }
   }
@@ -276,7 +266,6 @@ export function findMilestones(input: Input): Milestone[] {
         date,
         kind: "rhythm",
         title: age === 0 ? "Joined GitHub" : `${plural(age, "year")} on GitHub`,
-        detail: age === 0 ? undefined : `Joined ${longDate(profile.createdAt)}, ${profile.createdAt.slice(0, 4)}`,
       });
     }
   }

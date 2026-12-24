@@ -28,6 +28,18 @@ const SCHEMA = [
     primary key (member_id, sha)
   )`,
   `create index if not exists commits_by_day on commits (day, member_id)`,
+  // Commits per person per day, kept in step with "commits" so rankings never count rows.
+  `create table if not exists daily (
+    member_id integer not null references members(id) on delete cascade,
+    day text not null,
+    commits integer not null,
+    primary key (day, member_id)
+  ) without rowid`,
+  `create index if not exists daily_by_member on daily (member_id, day)`,
+  `insert into daily (member_id, day, commits)
+    select member_id, day, count(*) from commits
+    where not exists (select 1 from daily) group by member_id, day`,
+  `create table if not exists settings (key text primary key, value text not null)`,
   `create table if not exists sessions (
     token_hash text primary key,
     member_id integer not null references members(id) on delete cascade,
@@ -35,7 +47,7 @@ const SCHEMA = [
   )`,
 ];
 
-const globals = globalThis as { recapDb?: Promise<Client> };
+const globals = globalThis as { recapDb?: { schema: string; client: Promise<Client> } };
 
 async function open(): Promise<Client> {
   const url = process.env.DATABASE_URL || "file:data/recap.db";
@@ -52,10 +64,15 @@ async function open(): Promise<Client> {
 }
 
 export function db(): Promise<Client> {
-  // Kept on globalThis so development reloads reuse one connection. A failure isn't kept.
-  globals.recapDb ??= open().catch((error) => {
-    globals.recapDb = undefined;
-    throw error;
-  });
-  return globals.recapDb;
+  // Kept on globalThis so development reloads reuse one connection, and reopened when the
+  // tables above change, so an edit takes effect without a restart. A failure isn't kept.
+  const schema = SCHEMA.join();
+  if (globals.recapDb?.schema !== schema) {
+    const client = open().catch((error) => {
+      globals.recapDb = undefined;
+      throw error;
+    });
+    globals.recapDb = { schema, client };
+  }
+  return globals.recapDb.client;
 }

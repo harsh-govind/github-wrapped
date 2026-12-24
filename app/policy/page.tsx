@@ -1,0 +1,107 @@
+import type { Metadata } from "next";
+import { YEAR } from "@/lib/edition";
+
+export const metadata: Metadata = {
+  title: "Policy",
+  description: "GitHub Recap is an independent project, not affiliated with GitHub. What it reads, what it keeps and how to delete it.",
+};
+
+export default function PolicyPage() {
+  return (
+    <main className="rails">
+      <article className="policy">
+        <h1>Policy</h1>
+        <p>Last updated December 25, 2026</p>
+
+        <section>
+          <h2>This is not GitHub</h2>
+          <div>
+            <p>
+              GitHub Recap is an independent project. It is not something from GitHub. It isn’t made, sponsored,
+              endorsed or approved by GitHub, Inc. or Microsoft, and it has no affiliation with either.
+            </p>
+            <p>
+              GitHub, the GitHub logo and the Invertocat are trademarks of GitHub, Inc. They appear here only to show
+              where the numbers come from and to link to GitHub profiles. The badges are ours: they aren’t GitHub
+              Achievements and don’t appear on your GitHub profile.
+            </p>
+          </div>
+        </section>
+
+        <section>
+          <h2>When you look someone up</h2>
+          <div>
+            <p>
+              We ask GitHub for that profile’s public {YEAR} activity: the contribution calendar, public commits, pull
+              requests, issues and repositories. The result stays in a temporary cache for up to a day, so the page
+              loads faster next time. Nothing about the person is added to our database.
+            </p>
+            <p>
+              GitHub’s contribution count can include private work if the person chose to show it on their profile. We
+              only ever see the number, never what was in it.
+            </p>
+          </div>
+        </section>
+
+        <section>
+          <h2>When you sign in</h2>
+          <div>
+            <p>Signing in puts you on the public leaderboard. We ask GitHub for no permissions beyond who you are, and we keep:</p>
+            <ul>
+              <li>your GitHub id, username and display name</li>
+              <li>your public commits: date and time, repository, first line of the message and a link</li>
+              <li>which repositories and organizations to look in for those commits</li>
+              <li>a record that you’re signed in, for up to 60 days</li>
+            </ul>
+            <p>
+              We can’t see private repositories. The access key GitHub gives us is used once, to load your commits, and
+              is never stored.
+            </p>
+          </div>
+        </section>
+
+        <section>
+          <h2>Deleting your data</h2>
+          <div>
+            <p>
+              Open the menu with your username and choose “Leave the leaderboard”. That deletes everything in the list
+              above straight away, including your wins. You can also remove this app’s access in your GitHub settings,
+              under Applications.
+            </p>
+          </div>
+        </section>
+
+        <section>
+          <h2>Cookies and other companies</h2>
+          <div>
+            <p>
+              There are two cookies, both only for signing in: one keeps you signed in, and one protects the sign-in
+              itself and lasts ten minutes. There are no ads, analytics or trackers.
+            </p>
+            <p>Profile pictures load straight from GitHub, so GitHub can see that your browser asked for them.</p>
+          </div>
+        </section>
+
+        <section>
+          <h2>Share cards</h2>
+          <div>
+            <p>
+              The QR code on a card holds the card’s numbers and a signature, so anyone can check they weren’t edited. We
+              don’t keep a copy of the card. Once you post one, it’s public, and we can’t take it back for you.
+            </p>
+          </div>
+        </section>
+
+        <section>
+          <h2>If a number looks wrong</h2>
+          <div>
+            <p>
+              Recaps are for fun. GitHub limits how much we can ask for, so some details can be missing or late, and the
+              leaderboard only counts public commits we can find. GitHub’s own pages are always the reference.
+            </p>
+          </div>
+        </section>
+      </article>
+    </main>
+  );
+}

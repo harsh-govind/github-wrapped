@@ -53,3 +53,5 @@ export const daysInMonth = (month: string) =>
 
 /** A day is over everywhere on Earth 12 hours after it ends in UTC. */
 export const isOver = (iso: string, now: number) => now >= toMs(iso) + DAY + DAY / 2;
+
+export const today = () => dayOf(Date.now());

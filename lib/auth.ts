@@ -3,8 +3,9 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { cache } from "react";
+import { siteAddress } from "./address";
 import { db } from "./db";
-import type { Racer } from "./race";
+import type { Person } from "./ranking";
 
 const COOKIE = "recap_session";
 const DAYS = 60;
@@ -12,9 +13,8 @@ const DAYS = 60;
 export const authConfigured = () =>
   Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
 
-/** The site's own address. Set SITE_URL when a proxy hides the real one. */
-export const siteOrigin = (request: Request) =>
-  process.env.SITE_URL ? new URL(process.env.SITE_URL).origin : new URL(request.url).origin;
+/** The site's own address, for links that leave it. */
+export const siteOrigin = (request: Request) => siteAddress ?? new URL(request.url).origin;
 
 // Only the hash is stored, so a leaked database can't be used to sign in as anyone.
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -43,7 +43,7 @@ export async function endSession() {
   jar.delete(COOKIE);
 }
 
-export const currentMember = cache(async (): Promise<Racer | null> => {
+export const currentMember = cache(async (): Promise<Person | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   await connection(); // the expiry check needs the real time

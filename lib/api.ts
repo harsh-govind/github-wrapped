@@ -99,3 +99,24 @@ export const commitScope = (login: string, orgs: string[], repos: string[]) =>
 
 export const getOrgs = async (login: string, auth?: string) =>
   (await api<{ login: string }[]>(`/users/${login}/orgs?per_page=10`, auth)).map((org) => org.login);
+
+/** GraphQL needs a token, but one request there replaces a dozen searches here. */
+export const hasGraph = Boolean(GITHUB_TOKEN);
+
+export async function graph<T>(query: string, variables: Record<string, string>): Promise<T> {
+  const response = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, "Content-Type": "application/json", "User-Agent": "github-recap" },
+    body: JSON.stringify({ query, variables }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (response.status === 403 || response.status === 429) throw new GitHubError("limited", Date.now() + 60_000);
+  if (!response.ok) throw new GitHubError("failed");
+  const { data, errors } = (await response.json()) as { data?: T; errors?: { type?: string; message: string }[] };
+  if (errors?.some((error) => error.type === "RATE_LIMITED")) throw new GitHubError("limited", Date.now() + 60_000);
+  if (!data || errors?.length) {
+    console.error("GitHub GraphQL:", errors?.[0]?.message);
+    throw new GitHubError("failed");
+  }
+  return data;
+}

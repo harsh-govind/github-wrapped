@@ -14,7 +14,7 @@ const days = (year: number, counts: number[]): Day[] =>
 
 const milestones = (list: Day[], extra = {}) =>
   findMilestones({
-    login: "ada", year: 2025, days: list, previousTotal: null,
+    login: "ada", year: 2025, days: list,
     profile: null, repos: null, pulls: null, commits: null, ...extra,
   });
 const byId = (list: ReturnType<typeof milestones>, id: string) => list.find((m) => m.id === id);
@@ -45,11 +45,6 @@ test("one busy day only marks the highest count it passed", () => {
   const list = milestones(days(2025, [50, 1200]));
   assert.equal(byId(list, "contributions-1000")?.date, "2025-01-02");
   assert.equal(byId(list, "contributions-100"), undefined);
-});
-
-test("marks the day last year's total was passed, not merely equalled", () => {
-  const list = milestones(days(2025, [10, 10, 1]), { previousTotal: 20 });
-  assert.equal(byId(list, "passed-last-year")?.date, "2025-01-03");
 });
 
 test("notices a break of two weeks or more", () => {

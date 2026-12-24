@@ -1,13 +1,12 @@
+import { YEAR } from "@/lib/edition";
+
 export default function Loading() {
   return (
-    <main className="notice">
-      <div className="gantry">
-        <div className="sign" role="status">
-          <h1>Driving through the year</h1>
-          <p className="sign-lead">Reading contributions, commits and pull requests from GitHub.</p>
-        </div>
+    <main className="loading" role="status">
+      <div aria-hidden="true" className="filling">
+        {Array.from({ length: 7 * 20 }, (_, i) => <i key={i} style={{ animationDelay: `${Math.floor(i / 7) * 55 + ((i * 37) % 7) * 40}ms` }} />)}
       </div>
-      <div className="road road-moving" aria-hidden="true" />
+      <p>Reading {YEAR}</p>
     </main>
   );
 }

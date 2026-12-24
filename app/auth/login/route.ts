@@ -1,9 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { authConfigured, siteOrigin } from "@/lib/auth";
 
 export async function GET(request: Request) {
+  // Without this the answer is worked out once at build time, when the keys may not be there yet.
+  await connection();
   const origin = siteOrigin(request);
   if (!authConfigured()) return NextResponse.redirect(`${origin}/?signin=setup`);
 
