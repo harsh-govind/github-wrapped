@@ -1,0 +1,30 @@
+import type { Period } from "@/types";
+
+export const PERIODS = ["day", "week", "month", "year"] as const;
+
+export const MINUTE_MS = 60_000;
+
+export const LOOKED_UP_FRESH_FOR = 24 * 60 * MINUTE_MS;
+
+export const SYNC_CLAIM_FOR = 2 * MINUTE_MS;
+
+export const SYNC_SCOPE_FOR = 24 * 60 * MINUTE_MS;
+
+export const SYNC_BUDGET = 45_000;
+
+export const COMMITS_PER_PAGE = 100;
+
+export const MAX_COMMIT_PAGES = 10;
+
+export const PERIOD_LABELS: Record<Period, string> = {
+  day: "Day",
+  week: "Week",
+  month: "Month",
+  year: "Year",
+};
+
+export const HISTORY_TITLES: Record<Exclude<Period, "year">, string> = {
+  day: "Every day so far.",
+  week: "Every week so far.",
+  month: "Every month so far.",
+};
