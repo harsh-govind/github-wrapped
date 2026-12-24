@@ -52,8 +52,10 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .wordmark { font-weight: 600; letter-spacing: -0.03em; }
 .wordmark b { font-weight: 600; color: var(--green); }
 .header nav { display: flex; align-items: center; gap: 18px; }
-.header nav > a:first-child { color: var(--muted); }
-.header nav > a:first-child:hover { color: var(--text); }
+.header nav > a:first-child, .nav-links { color: var(--muted); }
+.header nav > a:first-child:hover, .nav-links a:hover { color: var(--text); }
+.nav-links { display: flex; gap: 18px; }
+.menu-links { display: none; }
 .boxed { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px; border-radius: var(--round); background: var(--field); font-weight: 500; }
 .boxed:hover { background: #1f1f23; }
 .account { position: relative; }
@@ -338,7 +340,8 @@ a.cell:not([aria-current]):hover { background: #232328; }
   .film-line { padding-left: 1.6rem; }
   .badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .policy section { grid-template-columns: minmax(0, 1fr); }
-  .account summary span { display: none; }
+  .nav-links, .account summary span { display: none; }
+  .menu-links { display: block; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
