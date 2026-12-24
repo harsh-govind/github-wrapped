@@ -61,7 +61,7 @@ export function RecapFilm({ scenes, offset, levels, counts, hours }: Props) {
           <p className="film-line">{scene.line}</p>
         </div>
         <ul className="sr-only">{scenes.map((s) => <li key={s.id}>{typeof s.big === "number" ? number(s.big) : s.big} {s.line}</li>)}</ul>
-        <p className="film-foot"><span data-gone={index > 0 || undefined}>Scroll</span><a href="#card">Get the card</a></p>
+        <p className="film-foot"><span className="film-hint" data-gone={index > 0 || undefined}>Scroll</span><span className="film-links"><a href="#video">Get the video</a> <a href="#card">Get the card</a></span></p>
       </div>
     </section>
   );

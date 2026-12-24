@@ -10,6 +10,8 @@ import { Roadmap } from "@/components/roadmap";
 import { Scrub } from "@/components/scrub";
 import { Seal } from "@/components/seal";
 import { Share } from "@/components/share";
+import { LazyStudio } from "@/components/video/lazy-studio";
+import { HOST } from "@/lib/address";
 import { currentMember } from "@/lib/auth";
 import { findBadges, type Badge } from "@/lib/badges";
 import { longDate, number, plural, weekday } from "@/lib/dates";
@@ -49,7 +51,7 @@ export default async function RecapPage({ params }: Props) {
   if (!result.ok) return <Problem username={username} reason={result.reason} />;
 
   const data = result.data;
-  const { profile, year, days, milestones, commits } = data;
+  const { profile, year, days, milestones, commits, stats } = data;
   const [race, me] = await Promise.all([raceRecord(profile.login), currentMember()]);
   const badges = findBadges({ login: profile.login, race, ...data });
   const page = `/${profile.login}`;
@@ -57,19 +59,39 @@ export default async function RecapPage({ params }: Props) {
   const earned = badges.filter((badge) => badge.tier !== null).length;
   const partial = !data.pulls || !commits || !data.repos;
 
+  const scenes = findScenes(data);
+  const levels = days.map((day) => day.level);
+  const counts = days.map((day) => day.count);
+  const whose = me?.login === profile.login ? "My" : `${profile.login}’s`;
+
   return (
     <main className="recap">
       <h1 className="sr-only">{profile.login}’s {year} on GitHub</h1>
       <RecapFilm
-        key={page} scenes={findScenes(data)} offset={weekday(FIRST_DAY)} levels={days.map((day) => day.level)}
-        counts={days.map((day) => day.count)} hours={commits?.byHour ?? null}
+        key={page} scenes={scenes} offset={weekday(FIRST_DAY)} levels={levels} counts={counts} hours={commits?.byHour ?? null}
       />
+
+      {stats.total > 0 && (
+        <Scrub id="video" className="scene card-scene">
+          <h2>Now with sound, <span>as a video.</span></h2>
+          <LazyStudio
+            scenes={scenes} offset={weekday(FIRST_DAY)} levels={levels} counts={counts} hours={commits?.byHour ?? null}
+            person={{ name: profile.name, login: profile.login, avatar: profile.avatar }} year={year} total={stats.total}
+            facts={[
+              ["longest streak", plural(stats.streak?.days ?? 0, "day")], ["active days", number(stats.activeDays)],
+              ["best day", number(stats.busiestDay?.count ?? 0)],
+            ]}
+            host={HOST} filename={`${profile.login}-${year}`} poster={`${page}/card`}
+            post={`${whose} ${year} on GitHub.\n\nGet yours at ${HOST}`}
+          />
+        </Scrub>
+      )}
 
       <Scrub id="card" className="scene card-scene">
         <h2>The whole year, <span>on one card.</span></h2>
         <Share
           card={`${page}/card`} page={page} filename={`${profile.login}-${year}.png`}
-          text={`${me?.login === profile.login ? "My" : `${profile.login}’s`} ${year} on GitHub:\n\n${summary(data)}.`}
+          text={`${whose} ${year} on GitHub:\n\n${summary(data)}.`}
         />
         {partial && <p className="notice" role="status">GitHub is limiting requests, so some details are missing. Reload in a minute.</p>}
       </Scrub>

@@ -78,7 +78,11 @@ export default function PolicyPage() {
           <div>
             <p>
               There are two cookies, both only for signing in: one keeps you signed in, and one protects the sign-in
-              itself and lasts ten minutes. There are no ads, analytics or trackers.
+              itself and lasts ten minutes. There are no ads and no analytics.
+            </p>
+            <p>
+              Videos are made in your own browser and never uploaded to us. The tool that makes them, Remotion, is told
+              each time one is made: it receives this site’s address, whether it worked, and your IP address.
             </p>
             <p>Profile pictures load straight from GitHub, so GitHub can see that your browser asked for them.</p>
           </div>
