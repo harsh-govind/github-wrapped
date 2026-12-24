@@ -141,7 +141,7 @@ export default function Studio({ scenes, filename, post, poster, ...video }: Stu
         {job.state === "failed" ? job.message
           : working ? "Keep this tab open and in front."
           : job.state === "done" ? "Ready. On a computer, Post on X downloads the video so you can attach it."
-          : `${Math.round(edit.seconds)} seconds, with sound. Made on your own device in a minute or two.`}
+          : `${Math.round(edit.seconds)} seconds, with sound. Made on your own device in about two minutes.`}
       </p>
     </div>
   );

@@ -27,7 +27,7 @@ export default function YearStage(props: Props) {
   );
 }
 
-function Lines({ levels, offset, counts, hours, scenes, index, still }: Props) {
+function Lines({ levels, offset, counts, scenes, index, still }: Props) {
   const mesh = useRef<InstancedMesh>(null);
   const focus = useRef<DepthOfFieldEffect>(null);
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
@@ -38,7 +38,7 @@ function Lines({ levels, offset, counts, hours, scenes, index, still }: Props) {
   const geometry = useMemo(() => lineGeometry(count), [count]);
   const material = useMemo(() => lineMaterial(), []);
   useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
-  const goals = useMemo(() => findGoals({ levels, offset, counts, hours, scenes }, graph), [levels, offset, counts, hours, scenes, graph]);
+  const goals = useMemo(() => findGoals({ levels, offset, counts, scenes }, graph), [levels, offset, counts, scenes, graph]);
 
   const now = useRef<Goal[]>([]);
   const started = useRef({ index: -1, time: 0 });

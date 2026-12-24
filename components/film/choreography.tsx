@@ -14,7 +14,6 @@ export type YearData = {
   /** Weekday of January 1st, 0 for Monday. */
   offset: number;
   counts: number[];
-  hours: number[] | null;
   scenes: Scene[];
 };
 export type Goal = { x: number; y: number; height: number; width: number; depth: number; color: Color; glow: number };
@@ -86,15 +85,14 @@ export function layOutGraph(count: number, offset: number, aspect: number): Grap
 }
 
 /** Where every line should be in every scene. */
-export function findGoals({ levels, offset, counts, hours, scenes }: YearData, graph: Graph): Goal[][] {
+export function findGoals({ levels, offset, counts, scenes }: YearData, graph: Graph): Goal[][] {
   const at = (i: number) => place(i, levels.length);
   const peak = Math.max(1, ...counts);
-  const busiestHour = Math.max(1, ...(hours ?? [1]));
   return scenes.map((scene): Goal[] =>
     levels.map((level, i) => {
       const lit = scene.lit.some(([from, to]) => i >= from && i <= to);
       const glows = lit && scene.lit.length > 0;
-      const color = new Color(glows ? LEVELS[Math.max(level, scene.shape === "hours" ? 3 : 1)] : GREYS[level]);
+      const color = new Color(glows ? LEVELS[Math.max(level, scene.shape === "groups" ? 3 : 1)] : GREYS[level]);
       if (scene.shape === "grid") {
         const slot = i + offset;
         const week = Math.floor(slot / 7);
@@ -106,10 +104,11 @@ export function findGoals({ levels, offset, counts, hours, scenes }: YearData, g
           color: new Color(LEVELS[level]), glow: [0.5, 0.9, 1.1, 1.4, 1.8][level],
         };
       }
-      if (scene.shape === "hours") {
-        const hour = Math.min(23, Math.floor((i / levels.length) * 24));
+      if (scene.shape === "groups" && scene.groups) {
+        const size = scene.groups.length;
+        const block = Math.min(size - 1, Math.floor((i / levels.length) * size));
         return {
-          x: at(i) + (hour - 11.5) * 0.16, y: 0, height: 0.05 + 4.6 * ((hours?.[hour] ?? 0) / busiestHour), width: 1.25, depth: 1,
+          x: at(i) + (block - (size - 1) / 2) * (3.8 / size), y: 0, height: 0.05 + 4.6 * (scene.groups[block] / Math.max(1, ...scene.groups)), width: 1.25, depth: 1,
           color: glows ? color : new Color(GREYS[2]), glow: glows ? 0.7 : 0,
         };
       }

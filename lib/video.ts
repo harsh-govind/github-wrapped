@@ -4,8 +4,10 @@ import type { Scene } from "./scenes.ts";
 export const FPS = 30;
 export const BAR = 2;
 
-const BARS: Partial<Record<string, number>> = { open: 2, total: 2, streak: 2, burst: 2, month: 1, hour: 2, grid: 2 };
-const END = 2.5;
+const BARS: Partial<Record<string, number>> = {
+  open: 2, total: 2, active: 1, streak: 1, burst: 2, month: 1, weekday: 2, hour: 1, projects: 2, languages: 1, pulls: 1, badges: 2, grid: 2,
+};
+const END = 2;
 
 export type Cut = { id: string; start: number; end: number };
 export type Edit = { scenes: Scene[]; cuts: Cut[]; seconds: number };

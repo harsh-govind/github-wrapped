@@ -49,7 +49,7 @@ function Lines({ cuts, ...data }: Props) {
   const material = useMemo(() => lineMaterial(), []);
   useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `data` is spread anew each render; its parts are stable
-  const goals = useMemo(() => findGoals(data, graph), [levels, offset, data.counts, data.hours, scenes, graph]);
+  const goals = useMemo(() => findGoals(data, graph), [levels, offset, data.counts, scenes, graph]);
   const scratch = useMemo(() => ({
     object: new Object3D(), color: new Color(), dark: new Color(GREYS[0]),
     eye: new Vector3(), look: new Vector3(), eyeBefore: new Vector3(), lookBefore: new Vector3(),

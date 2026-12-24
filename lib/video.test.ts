@@ -5,8 +5,8 @@ import { BAR, edit, FPS } from "./video.ts";
 
 test("every cut lands on a bar, with no gaps", () => {
   const scene = (id: string) => ({ id, big: 1, line: "", camera: "wide", lit: [], shape: "days" }) as Scene;
-  const { scenes, cuts, seconds } = edit(["open", "total", "active", "streak", "burst", "month", "hour", "grid"].map(scene));
-  assert.ok(!scenes.some(({ id }) => id === "active"));
+  const { scenes, cuts, seconds } = edit(["open", "total", "quiet", "streak", "burst", "weekday", "badges", "grid"].map(scene));
+  assert.ok(!scenes.some(({ id }) => id === "quiet"));
   assert.equal(cuts.length, scenes.length + 1);
   cuts.forEach((cut, i) => {
     assert.equal(cut.start % BAR, 0);

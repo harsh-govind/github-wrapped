@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { number } from "@/lib/dates";
 import type { Scene } from "@/lib/scenes";
+import { SceneExtra } from "./scene-extra";
 
 const YearStage = dynamic(() => import("./year-stage"), { ssr: false });
 
@@ -19,10 +20,10 @@ const useStill = () =>
     () => false,
   );
 
-type Props = { scenes: Scene[]; offset: number; levels: number[]; counts: number[]; hours: number[] | null };
+type Props = { scenes: Scene[]; offset: number; levels: number[]; counts: number[] };
 
 /** The film stays pinned while you scroll, and the scroll moves it from scene to scene. */
-export function RecapFilm({ scenes, offset, levels, counts, hours }: Props) {
+export function RecapFilm({ scenes, offset, levels, counts }: Props) {
   const still = useStill();
   const root = useRef<HTMLElement>(null);
   const [index, setIndex] = useState(0);
@@ -51,15 +52,16 @@ export function RecapFilm({ scenes, offset, levels, counts, hours }: Props) {
   }, [scenes.length]);
 
   return (
-    <section ref={root} className="film" aria-label="Recap film" style={{ height: `${scenes.length * 75 + 100}svh` }}>
+    <section ref={root} className="film" aria-label="Recap film" style={{ height: `${scenes.length * 62 + 100}svh` }}>
       <div className="film-pin">
         <div className="film-stage" aria-hidden="true">
-          <YearStage levels={levels} offset={offset} counts={counts} hours={hours} scenes={scenes} index={index} running={onScreen} still={still} />
+          <YearStage levels={levels} offset={offset} counts={counts} scenes={scenes} index={index} running={onScreen} still={still} />
         </div>
         <div className="film-words" key={scene.id} aria-hidden="true">
           <p className="film-big">{typeof scene.big === "number" ? <CountUp to={scene.big} still={still} /> : scene.big}</p>
           <p className="film-line">{scene.line}</p>
         </div>
+        {scene.extra && <SceneExtra key={`${scene.id}-extra`} extra={scene.extra} />}
         <ul className="sr-only">{scenes.map((s) => <li key={s.id}>{typeof s.big === "number" ? number(s.big) : s.big} {s.line}</li>)}</ul>
         <p className="film-foot"><span className="film-hint" data-gone={index > 0 || undefined}>Scroll</span><span className="film-links"><a href="#video">Get the video</a> <a href="#card">Get the card</a></span></p>
       </div>

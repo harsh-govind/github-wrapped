@@ -18,7 +18,7 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
   const drop = cuts[1].start;
   const end = start("end")!;
   const hush = start("burst");
-  const finale = start("grid") ?? end;
+  const finale = start("badges") ?? start("grid") ?? end;
 
   // Repeatable noise, so the same edit always sounds the same.
   const noise = audio.createBuffer(1, RATE * 2, RATE);
@@ -226,10 +226,10 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
   riser(drop - BAR, drop);
   if (finale > drop) riser(finale - BAR, finale);
   for (const { id, start: cut } of cuts.slice(1)) {
-    const heavy = cut === drop || id === "burst" || id === "grid" || id === "end";
+    const heavy = cut === drop || id === "burst" || id === "badges" || id === "grid" || id === "end";
     whoosh(cut, heavy ? 0.24 : 0.14);
     if (heavy) impact(cut, id === "burst" || cut === drop ? 0.62 : 0.5);
-    if (["total", "streak", "burst"].includes(id)) ticks(cut);
+    if (["total", "active", "streak", "burst", "pulls", "badges"].includes(id)) ticks(cut);
   }
   // The last chord, left to ring.
   pad(end, [42, 54, 61, 64, 68, 73, 76], seconds - end - 1, 0.085, 4200, 500);

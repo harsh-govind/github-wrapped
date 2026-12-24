@@ -17,7 +17,7 @@ import { findBadges, type Badge } from "@/lib/badges";
 import { longDate, number, plural, weekday } from "@/lib/dates";
 import { FIRST_DAY, YEAR } from "@/lib/edition";
 import { raceRecord } from "@/lib/ranking";
-import { findScenes } from "@/lib/scenes";
+import { FAMILIES, findScenes, languageRows, top } from "@/lib/scenes";
 import { loadYear, type Year, type YearResult } from "@/lib/year";
 
 type Props = PageProps<"/[username]">;
@@ -59,7 +59,7 @@ export default async function RecapPage({ params }: Props) {
   const earned = badges.filter((badge) => badge.tier !== null).length;
   const partial = !data.pulls || !commits || !data.repos;
 
-  const scenes = findScenes(data);
+  const scenes = findScenes({ ...data, badges });
   const levels = days.map((day) => day.level);
   const counts = days.map((day) => day.count);
   const whose = me?.login === profile.login ? "My" : `${profile.login}’s`;
@@ -68,14 +68,14 @@ export default async function RecapPage({ params }: Props) {
     <main className="recap">
       <h1 className="sr-only">{profile.login}’s {year} on GitHub</h1>
       <RecapFilm
-        key={page} scenes={scenes} offset={weekday(FIRST_DAY)} levels={levels} counts={counts} hours={commits?.byHour ?? null}
+        key={page} scenes={scenes} offset={weekday(FIRST_DAY)} levels={levels} counts={counts}
       />
 
       {stats.total > 0 && (
         <Scrub id="video" className="scene card-scene">
           <h2>Now with sound, <span>as a video.</span></h2>
           <LazyStudio
-            scenes={scenes} offset={weekday(FIRST_DAY)} levels={levels} counts={counts} hours={commits?.byHour ?? null}
+            scenes={scenes} offset={weekday(FIRST_DAY)} levels={levels} counts={counts}
             person={{ name: profile.name, login: profile.login, avatar: profile.avatar }} year={year} total={stats.total}
             facts={[
               ["longest streak", plural(stats.streak?.days ?? 0, "day")], ["active days", number(stats.activeDays)],
@@ -128,8 +128,6 @@ export default async function RecapPage({ params }: Props) {
   );
 }
 
-const FAMILIES = ["contributions", "streak", "active", "burst", "merged", "outside", "repos", "years", "wins", "months"];
-
 /** Where a badge floats before it drops into the grid: its own drift, tilt and turn to fall. */
 const scatter = (i: number) => ({
   "--i": i, "--x": `${((i * 37) % 44) - 14}vw`, "--y": `${-22 - ((i * 23) % 26)}svh`, "--turn": `${((i * 53) % 90) - 45}deg`,
@@ -159,18 +157,11 @@ const singular = (unit: string) =>
 const hourName = (hour: number) => `${hour % 12 || 12}${hour < 12 ? "am" : "pm"}`;
 
 function Details({ data: { commits, pulls, repos, profile } }: { data: Year }) {
-  const languages = new Map(repos?.map((repo) => [repo.fullName, repo.language]));
-  const byLanguage = new Map<string, number>();
-  for (const { repo, commits: count } of commits?.byRepo ?? []) {
-    const language = languages.get(repo);
-    if (language) byLanguage.set(language, (byLanguage.get(language) ?? 0) + count);
-  }
   const outside = new Map<string, number>();
   for (const { repo } of pulls?.earliest ?? []) {
     if (!repo.toLowerCase().startsWith(`${profile.login.toLowerCase()}/`)) outside.set(repo, (outside.get(repo) ?? 0) + 1);
   }
-  const top = (counts: Map<string, number>, limit = 5) =>
-    [...counts].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([label, value]) => ({ label, value }));
+  const list = (counts: Map<string, number>) => top([...counts].map(([label, value]) => ({ label, value })), 5);
   const repo = (row: { label: string; value: number }) => ({ ...row, url: `https://github.com/${row.label}` });
   const counted = !commits ? "" : commits.exact
     ? plural(commits.total, "public commit")
@@ -180,9 +171,9 @@ function Details({ data: { commits, pulls, repos, profile } }: { data: Year }) {
 
   const lists = [
     { title: "Repositories", note: counted, rows: (commits?.byRepo ?? []).slice(0, 5).map((r) => repo({ label: r.repo, value: r.commits })) },
-    { title: "Languages", note: "Commits to their own repositories", rows: top(byLanguage) },
+    { title: "Languages", note: "Commits to their own repositories", rows: top(languageRows(commits, repos), 5) },
     {
-      title: "Pull requests to others", rows: top(outside).map(repo),
+      title: "Pull requests to others", rows: list(outside).map(repo),
       note: pulls && pulls.total > pulls.earliest.length ? `The first ${pulls.earliest.length} of ${number(pulls.total)}` : "Projects they don’t own",
     },
     { title: "Busiest hours", note: timed, rows: hours.toSorted((a, b) => b.value - a.value).slice(0, 5) },

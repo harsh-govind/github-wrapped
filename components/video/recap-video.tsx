@@ -4,9 +4,10 @@ import { Audio } from "@remotion/media";
 import type { CSSProperties } from "react";
 import { AbsoluteFill, Easing, Img, interpolate, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
 import { number } from "@/lib/dates";
-import type { Scene } from "@/lib/scenes";
+import type { Extra, Scene } from "@/lib/scenes";
 import type { Edit } from "@/lib/video";
 import type { YearData } from "../film/choreography";
+import { SceneExtra } from "../film/scene-extra";
 import { VideoStage } from "./video-stage";
 
 export type RecapVideoProps = Omit<YearData, "scenes"> & {
@@ -36,7 +37,8 @@ export function RecapVideo({ edit, sound, host, person, year, total, facts, ...d
 
       {edit.scenes.map((scene, i) => (
         <Sequence key={scene.id} from={at(edit.cuts[i].start)} durationInFrames={at(edit.cuts[i].end - edit.cuts[i].start)} layout="none">
-          <Words scene={scene} opening={i === 0} unit={unit} room={width - 168 * unit} length={at(edit.cuts[i].end - edit.cuts[i].start)} />
+          <Words scene={scene} opening={i === 0} unit={unit} room={(scene.extra && width > height ? width * 0.58 : width) - 168 * unit} length={at(edit.cuts[i].end - edit.cuts[i].start)} />
+          {scene.extra && <Beside extra={scene.extra} unit={unit} upright={width < height} length={at(edit.cuts[i].end - edit.cuts[i].start)} />}
         </Sequence>
       ))}
       <Sequence from={at(edit.cuts[1].start)} durationInFrames={at(end.start - edit.cuts[1].start)} layout="none">
@@ -78,6 +80,15 @@ function Words({ scene, opening, unit, room, length }: WordsProps) {
     <div style={{ position: "absolute", left: 84 * unit, right: 84 * unit, bottom: 104 * unit, opacity: leave }}>
       <div style={{ ...big, fontSize: size, fontWeight: 600, letterSpacing: "-0.065em", lineHeight: 1 }}>{counted}</div>
       <div style={{ ...line, paddingLeft: 58 * unit, marginTop: 10 * unit, fontSize: 48 * unit, fontWeight: 500, letterSpacing: "-0.035em", lineHeight: 1.2 }}>{scene.line}</div>
+    </div>
+  );
+}
+
+function Beside({ extra, unit, upright, length }: { extra: Extra; unit: number; upright: boolean; length: number }) {
+  const frame = useCurrentFrame();
+  return (
+    <div style={{ opacity: interpolate(frame, [length - 5, length], [1, 0], held) }}>
+      <SceneExtra extra={extra} unit={unit} upright={upright} progress={(i) => interpolate(frame - 6 - i * 3, [0, 20], [0, 1], { ...held, easing: out })} />
     </div>
   );
 }
