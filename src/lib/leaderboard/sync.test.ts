@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { beforeEach, test } from "node:test";
 
-process.env.DATABASE_URL = `file:${join(mkdtempSync(join(tmpdir(), "recap-")), "test.db")}`;
-const { db } = await import("@/lib/db/client");
-const { covers, isLoading, missingFrom, recordPerson, syncAll, syncPast } =
+import { prepareTestDatabase } from "@/lib/db/test-database";
+
+await prepareTestDatabase();
+const { prisma } = await import("@/lib/db/prisma");
+const { covers, isLoading, missingFrom, recordDeveloper, syncAll, syncPast } =
   await import("@/lib/leaderboard/sync");
 const { addDays, dayOf } = await import("@/lib/utils/dates");
 
@@ -55,30 +54,27 @@ globalThis.fetch = (async (input: string) => {
 
 const today = dayOf(Date.now());
 const rows = async () =>
-  (
-    await (await db()).execute("select sha, day from commits order by sha")
-  ).rows.map((r) => `${r.sha} ${r.day}`);
-const member = async () =>
-  (await (await db()).execute("select * from members")).rows[0];
+  (await prisma.commit.findMany({ orderBy: { sha: "asc" } })).map(
+    ({ sha, day }) => `${sha} ${day}`,
+  );
+const ada = () => prisma.developer.findUniqueOrThrow({ where: { id: 1 } });
+const anHourAgo = () => new Date(Date.now() - 3_600_000);
 
 beforeEach(async () => {
   remote = [];
   failAfter = Infinity;
   searches = 0;
-  await (
-    await db()
-  ).batch(
-    [
-      "delete from commits",
-      "delete from past_years",
-      "delete from hidden",
-      "delete from contributions",
-      "delete from calendars",
-      "delete from members",
-      "insert into members (id, login, name, joined_at) values (1, 'ada', 'Ada', 1)",
-    ],
-    "write",
-  );
+  await prisma.developer.deleteMany();
+  await prisma.hiddenDeveloper.deleteMany();
+  await prisma.developer.create({
+    data: {
+      id: 1,
+      login: "ada",
+      loginKey: "ada",
+      name: "Ada",
+      joinedAt: new Date(1),
+    },
+  });
 });
 
 test("stores commits under the author's local day", async () => {
@@ -91,7 +87,7 @@ test("stores commits under the author's local day", async () => {
     `a ${addDays(today, -3)}`,
     `b ${addDays(today, -3)}`,
   ]);
-  assert.equal((await member()).synced_from, "");
+  assert.equal((await ada()).commitsFrom, "");
   assert.equal(await isLoading(1), false);
 });
 
@@ -115,10 +111,7 @@ test("a rate limit pauses the walk and the next visit resumes it", async () => {
   await syncAll(addDays(today, -450));
   const partial = (await rows()).length;
   assert.ok(partial > 100 && partial < 250, String(partial));
-  assert.equal(
-    covers((await member()).synced_from as string, addDays(today, -450)),
-    false,
-  );
+  assert.equal(covers((await ada()).commitsFrom, addDays(today, -450)), false);
   failAfter = Infinity;
   await new Promise((r) => setTimeout(r, 10));
   await syncAll(addDays(today, -450));
@@ -131,9 +124,10 @@ test("picks up new commits and drops ones that were force-pushed away", async ()
     { sha: "before-amend", at: `${today}T00:00:01Z` },
   ];
   await syncAll(addDays(today, -60));
-  await (
-    await db()
-  ).execute("update members set synced_at = synced_at - 3600000");
+  await prisma.developer.update({
+    where: { id: 1 },
+    data: { commitsReadAt: anHourAgo() },
+  });
   remote = [remote[0], { sha: "after-amend", at: `${today}T00:00:01Z` }];
   await syncAll(addDays(today, -60));
   assert.deepEqual(
@@ -146,11 +140,9 @@ test("contributions come from the calendar, whatever the commits say", async () 
   assert.equal(await isLoading(1), true);
   remote = [{ sha: "a", at: `${addDays(today, -3)}T12:00:00Z` }];
   await syncAll(addDays(today, -10));
-  const { rows: counts } = await (
-    await db()
-  ).execute("select day, count from contributions");
+  const counts = await prisma.contribution.findMany();
   assert.deepEqual(
-    counts.map((r) => [r.day, r.count]),
+    counts.map(({ day, count }) => [day, count]),
     [["2026-01-05", 1204]],
   );
   assert.equal(await isLoading(1), false);
@@ -158,46 +150,47 @@ test("contributions come from the calendar, whatever the commits say", async () 
 
 test("looking someone up lists them, without reading their commits", async () => {
   const bob = { id: 2, login: "bob", name: "Bob" };
-  await recordPerson(bob, [
-    { date: "2026-02-01", count: 3 },
-    { date: "2026-02-02", count: 0 },
-  ]);
-  await recordPerson(bob, [{ date: "2026-02-01", count: 1 }]);
+  const bobs = () =>
+    prisma.contribution.findMany({
+      where: { developerId: 2 },
+      include: { developer: true },
+    });
   assert.equal(
-    (
-      await (
-        await db()
-      ).execute("select sum(count) as n from contributions where member_id = 2")
-    ).rows[0].n,
-    3,
+    await recordDeveloper(bob, [
+      { date: "2026-02-01", count: 3 },
+      { date: "2026-02-02", count: 0 },
+    ]),
+    true,
   );
-  await (await db()).execute("update calendars set read_at = 0");
-  await recordPerson({ ...bob, login: "bobby" }, [
+  await recordDeveloper(bob, [{ date: "2026-02-01", count: 1 }]);
+  assert.deepEqual(
+    (await bobs()).map(({ count }) => count),
+    [3],
+  );
+
+  await prisma.developer.update({
+    where: { id: 2 },
+    data: { calendarReadAt: anHourAgo() },
+  });
+  await recordDeveloper({ ...bob, login: "Bobby" }, [
     { date: "2026-02-01", count: 4 },
   ]);
   await syncAll(addDays(today, -10));
-  const client = await db();
-  const { rows: counts } = await client.execute(
-    "select m.login, c.day, c.count from contributions c join members m on m.id = c.member_id where m.id = 2",
-  );
   assert.deepEqual(
-    counts.map((r) => [r.login, r.day, r.count]),
+    (await bobs()).map(({ developer, day, count }) => [
+      developer.loginKey,
+      day,
+      count,
+    ]),
     [["bobby", "2026-02-01", 4]],
   );
-  assert.equal(
-    (await client.execute("select 1 from commits where member_id = 2")).rows
-      .length,
-    0,
-  );
+  assert.equal(await prisma.commit.count({ where: { developerId: 2 } }), 0);
 
-  await client.execute("insert into hidden (id) values (3)");
-  await recordPerson({ id: 3, login: "cyd", name: "Cyd" }, [
+  await prisma.hiddenDeveloper.create({ data: { id: 3 } });
+  await recordDeveloper({ id: 3, login: "cyd", name: "Cyd" }, [
     { date: "2026-02-01", count: 9 },
   ]);
-  assert.equal(
-    (await client.execute("select 1 from members where id = 3")).rows.length,
-    0,
-  );
+  assert.equal(await prisma.developer.count({ where: { id: 3 } }), 0);
 });
 
 test("finished years are read once and survive a sync of this one", async () => {
@@ -205,13 +198,11 @@ test("finished years are read once and survive a sync of this one", async () => 
   await syncPast(2023);
   assert.deepEqual([await missingFrom(2025), await missingFrom(2022)], [0, 0]);
   await syncAll(addDays(today, -10));
-  const { rows: years } = await (
-    await db()
-  ).execute(
-    "select substr(day, 1, 4) as year, sum(count) as n from contributions group by year order by year",
-  );
+  const counts = await prisma.contribution.findMany({
+    orderBy: { day: "asc" },
+  });
   assert.deepEqual(
-    years.map((r) => [r.year, r.n]),
-    ["2022", "2023", "2024", "2025", "2026"].map((year) => [year, 1204]),
+    counts.map(({ day, count }) => [day, count]),
+    [2022, 2023, 2024, 2025, 2026].map((year) => [`${year}-01-05`, 1204]),
   );
 });

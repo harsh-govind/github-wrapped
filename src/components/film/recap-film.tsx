@@ -1,7 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type CSSProperties,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { number } from "@/lib/utils/dates";
 import { SceneExtra } from "@/components/film/scene-extra";
 import type { CountUpProps, RecapFilmProps } from "@/types";
@@ -62,7 +68,7 @@ export function RecapFilm({ scenes, offset, levels, counts }: RecapFilmProps) {
       ref={root}
       className="film"
       aria-label="Recap film"
-      style={{ height: `${scenes.length * 62 + 100}svh` }}
+      style={{ "--scenes": scenes.length } as CSSProperties}
     >
       <div className="film-pin">
         <div className="film-stage" aria-hidden="true">

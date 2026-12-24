@@ -2,21 +2,33 @@
 
 import { useActionState } from "react";
 import { lookUp } from "@/lib/recap/actions";
+import { useGuest } from "@/hooks/use-guest";
+import { parseUsername } from "@/lib/github/username";
+import { updateGuest } from "@/lib/guest/store";
 import type { LookupProps } from "@/types";
 import { EXAMPLE_NAMES, YEAR } from "@/constants";
 
 export function Lookup({ autoFocus }: LookupProps) {
+  const { me } = useGuest();
   const [state, action, pending] = useActionState(lookUp, null);
   return (
-    <form action={action} className="lookup">
+    <form
+      action={action}
+      className="lookup"
+      onSubmit={(event) => {
+        const value = new FormData(event.currentTarget).get("profile");
+        const login = parseUsername(String(value ?? ""));
+        if (login && !me) updateGuest({ me: login });
+      }}
+    >
       <label className="field" htmlFor="profile">
         <span>github.com/</span>
         <span className="field-input">
           <input
             id="profile"
             name="profile"
-            key={state?.value}
-            defaultValue={state?.value}
+            key={state?.value ?? me}
+            defaultValue={state?.value ?? me ?? ""}
             placeholder=" "
             autoFocus={autoFocus}
             aria-label="GitHub username"

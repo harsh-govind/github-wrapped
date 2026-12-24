@@ -1,12 +1,23 @@
 import Link from "next/link";
 
+import { Logo } from "@/components/brand/logo";
+import { StarLink } from "@/components/share/star-link";
+
 export function Footer() {
   return (
     <footer className="footer">
       <div>
-        <p>Independent project, not affiliated with GitHub.</p>
+        <div>
+          <Link href="/" className="wordmark">
+            <Logo size={18} />
+          </Link>
+          <p>Independent project, not affiliated with GitHub.</p>
+        </div>
         <nav aria-label="Footer">
+          <Link href="/leaderboard">Leaderboard</Link>
+          <Link href="/compare">Compare</Link>
           <Link href="/policy">Policy</Link>
+          <StarLink>GitHub</StarLink>
         </nav>
       </div>
     </footer>

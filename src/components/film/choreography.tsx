@@ -26,6 +26,8 @@ import {
   LIFT,
   PITCH,
   STAGE_BACKGROUND,
+  UPRIGHT_SQUEEZE,
+  UPRIGHT_STRETCH,
 } from "@/constants";
 
 export function StageSet() {
@@ -162,6 +164,8 @@ export function findGoals(
 ): Goal[][] {
   const at = (i: number) => place(i, levels.length);
   const peak = Math.max(1, ...counts);
+  const stretch = graph.upright ? UPRIGHT_STRETCH : 1;
+  const squeeze = graph.upright ? UPRIGHT_SQUEEZE : 1;
   return scenes.map((scene): Goal[] =>
     levels.map((level, i) => {
       const lit = scene.lit.some(([from, to]) => i >= from && i <= to);
@@ -192,11 +196,14 @@ export function findGoals(
           Math.floor((i / levels.length) * size),
         );
         return {
-          x: at(i) + (block - (size - 1) / 2) * (3.8 / size),
+          x: (at(i) + (block - (size - 1) / 2) * (3.8 / size)) * squeeze,
           y: 0,
           height:
-            0.05 + 4.6 * (scene.groups[block] / Math.max(1, ...scene.groups)),
-          width: 1.25,
+            0.05 +
+            4.6 *
+              stretch *
+              (scene.groups[block] / Math.max(1, ...scene.groups)),
+          width: 1.25 * squeeze,
           depth: 1,
           color: glows ? color : new Color(GREYS[2]),
           glow: glows ? 0.7 : 0,
@@ -205,7 +212,9 @@ export function findGoals(
       return {
         x: at(i),
         y: 0,
-        height: counts[i] ? 0.16 + 4.8 * (counts[i] / peak) ** 0.62 : 0.05,
+        height: counts[i]
+          ? 0.16 + 4.8 * stretch * (counts[i] / peak) ** 0.62
+          : 0.05,
         width: 1,
         depth: 1,
         color,
@@ -226,7 +235,8 @@ export function pose(
 ) {
   const count = goals.length;
   const at = (i: number) => place(i, count);
-  const back = MathUtils.clamp(1.7 / aspect, 1, 2.4);
+  const back = MathUtils.clamp(1.7 / aspect, 1, 1.9);
+  const lift = graph.upright ? UPRIGHT_STRETCH : 1;
   const drift = Math.min(age, 8);
   const tangent = Math.tan(MathUtils.degToRad(FOV / 2));
   const fit = (count * PITCH * 0.58) / tangent / aspect;
@@ -240,11 +250,11 @@ export function pose(
       break;
     case "wide":
       to.set((-10 + drift * 0.9) * back, 4.8, 17 * back);
-      target.set(-1 + drift * 0.2, 1.3, 0);
+      target.set(-1 + drift * 0.2, 1.3 * lift, 0);
       break;
     case "high":
       to.set((9 - drift * 0.8) * back, 10.5 * back, 13.5 * back);
-      target.set(1, 0.4, 0);
+      target.set(1, 0.4 * lift, 0);
       break;
     case "track": {
       const reach = Math.max(1.2, at(until) - at(from));
@@ -270,8 +280,12 @@ export function pose(
       target.set(middle, 2.7, 0);
       break;
     case "front":
-      to.set((-4 + drift * 0.7) * back, 6, fit * 1.02);
-      target.set(0, 2.2, 0);
+      to.set(
+        (-4 + drift * 0.7) * back,
+        graph.upright ? 5 : 6,
+        fit * (graph.upright ? UPRIGHT_SQUEEZE * 1.12 : 1.02),
+      );
+      target.set(0, 2.2 * lift - (graph.upright ? 1.2 : 0), 0);
       break;
     case "flat":
       to.set(

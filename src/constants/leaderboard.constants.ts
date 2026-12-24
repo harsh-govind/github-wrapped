@@ -28,3 +28,9 @@ export const HISTORY_TITLES: Record<Exclude<Period, "year">, string> = {
   week: "Every week so far.",
   month: "Every month so far.",
 };
+
+export const BOARD_CACHE_LIFE = { stale: 30, revalidate: 300, expire: 3600 };
+
+export const EXACT_VERSION_LIMIT = 500;
+
+export const VERSION_WINDOW = 30_000;

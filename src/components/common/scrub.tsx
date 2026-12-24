@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
+import { STILL_QUERY } from "@/constants";
 import type { ScrubItem, ScrubProps } from "@/types";
 
 const items = new Set<ScrubItem>();
@@ -50,7 +51,7 @@ export function Scrub({ children, className, id, pinned = false }: ScrubProps) {
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     const node = root.current;
-    if (!node || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!node || matchMedia(STILL_QUERY).matches) return;
     const item: ScrubItem = { node, pinned, value: 0 };
     item.value = target(item);
     node.style.setProperty("--p", item.value.toFixed(4));

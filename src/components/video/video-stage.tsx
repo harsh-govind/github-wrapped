@@ -61,7 +61,7 @@ export function VideoStage(props: VideoStageProps) {
 }
 
 function Lines({ cuts, ...data }: VideoStageProps) {
-  const { levels, offset, scenes } = data;
+  const { levels, offset, counts, scenes } = data;
   const { fps, width, height } = useVideoConfig();
   const time = useCurrentFrame() / fps;
   const mesh = useRef<InstancedMesh>(null);
@@ -83,8 +83,8 @@ function Lines({ cuts, ...data }: VideoStageProps) {
     [geometry, material],
   );
   const goals = useMemo(
-    () => findGoals(data, graph),
-    [levels, offset, data.counts, scenes, graph],
+    () => findGoals({ levels, offset, counts, scenes }, graph),
+    [levels, offset, counts, scenes, graph],
   );
   const scratch = useMemo(
     () => ({

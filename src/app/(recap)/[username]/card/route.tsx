@@ -11,12 +11,11 @@ import {
 import { loadYear } from "@/lib/recap/data";
 import {
   APP_HOST,
+  CARD_THEMES,
   CARD_DIM,
   CARD_LINE,
   FIRST_DAY,
   GITHUB_MARK,
-  GREEN,
-  LEVELS,
 } from "@/constants";
 import type { CornersProps } from "@/types";
 
@@ -38,7 +37,10 @@ export async function GET(
     return new Response("No card for this year", { status });
   }
 
-  const tall = new URL(request.url).searchParams.get("shape") === "tall";
+  const query = new URL(request.url).searchParams;
+  const tall = query.get("shape") === "tall";
+  const { accent, levels } =
+    CARD_THEMES[query.get("color") ?? "green"] ?? CARD_THEMES.green;
   const { profile, stats, year, days, pulls } = result.data;
   const [bold, sans, medium, mono] = await Promise.all([
     asset("geist-sans-latin-600-normal.woff"),
@@ -73,7 +75,7 @@ export async function GET(
             y={(slot % 7) * 10 + 0.9}
             width="8.2"
             height="8.2"
-            fill={days[i] ? LEVELS[days[i].level] : "#0f1012"}
+            fill={days[i] ? levels[days[i].level] : "#0f1012"}
           />
         );
       })}
@@ -130,7 +132,7 @@ export async function GET(
         }}
       >
         <span>{APP_HOST.split(".")[0]}</span>
-        <span style={{ color: GREEN }}>
+        <span style={{ color: accent }}>
           {APP_HOST.slice(APP_HOST.indexOf("."))}
         </span>
       </div>

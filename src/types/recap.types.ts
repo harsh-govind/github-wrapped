@@ -138,3 +138,39 @@ export type DetailsProps = { data: Year };
 export type ProblemProps = { username: string; reason: RecapProblem };
 
 export type CornersProps = { width: number; height: number };
+
+export type PersonaId =
+  | "marathoner"
+  | "clockwork"
+  | "owl"
+  | "lark"
+  | "weekender"
+  | "neighbour"
+  | "polyglot"
+  | "sprinter"
+  | "builder"
+  | "spark";
+
+export type PersonaText = { name: string; line: string };
+
+export type Persona = PersonaText & { reason: string };
+
+export type Rhythm = {
+  id: number;
+  login: string;
+  months: number[];
+  weekdays: number[];
+  total: number;
+};
+
+export type Twin = {
+  id: number;
+  login: string;
+  total: number;
+  match: number;
+  shared: string;
+};
+
+export type TypeAndTwinProps = { data: Year };
+
+export type CardTheme = { name: string; accent: string; levels: string[] };

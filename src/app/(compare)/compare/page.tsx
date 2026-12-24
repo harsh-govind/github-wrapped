@@ -5,7 +5,8 @@ import { parseUsername } from "@/lib/github/username";
 import { YEAR } from "@/constants";
 
 export const metadata: Metadata = {
-  title: "Compare",
+  title: "Compare two GitHub profiles",
+  alternates: { canonical: "/compare" },
   description: `Put two GitHub profiles side by side and see who had the bigger ${YEAR}.`,
 };
 

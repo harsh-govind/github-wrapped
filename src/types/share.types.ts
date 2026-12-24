@@ -1,7 +1,19 @@
+export type CardShape = "wide" | "tall";
+
 export type ShareProps = {
   card: string;
   page: string;
   text: string;
   filename: string;
-  wideOnly?: boolean;
+  owner?: string;
+  isPlain?: boolean;
+};
+
+export type ShareDialogProps = {
+  image: string;
+  url: string;
+  text: string;
+  filename: string;
+  getImage: () => Promise<Blob>;
+  onClose: () => void;
 };

@@ -1,73 +1,16 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
-import { connection } from "next/server";
+
+import { headers } from "next/headers";
 import { cache } from "react";
-import { siteAddress } from "@/lib/app-url";
-import { db } from "@/lib/db/client";
+
+import { getAuth, isAuthConfigured } from "@/lib/auth/auth";
 import type { Person } from "@/types";
 
-const COOKIE = "recap_session";
-const DAYS = 60;
-
-export const authConfigured = () =>
-  Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
-
-export const siteOrigin = (request: Request) =>
-  siteAddress ?? new URL(request.url).origin;
-
-const hash = (token: string) =>
-  createHash("sha256").update(token).digest("hex");
-
-export async function startSession(memberId: number, secure: boolean) {
-  const token = randomBytes(32).toString("base64url");
-  const client = await db();
-  await client.batch(
-    [
-      { sql: "delete from sessions where expires_at < ?", args: [Date.now()] },
-      {
-        sql: "insert into sessions (token_hash, member_id, expires_at) values (?, ?, ?)",
-        args: [hash(token), memberId, Date.now() + DAYS * 86_400_000],
-      },
-    ],
-    "write",
-  );
-  (await cookies()).set(COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure,
-    path: "/",
-    maxAge: DAYS * 86_400,
-  });
-}
-
-export async function endSession() {
-  const jar = await cookies();
-  const token = jar.get(COOKIE)?.value;
-  if (token) {
-    await (
-      await db()
-    ).execute({
-      sql: "delete from sessions where token_hash = ?",
-      args: [hash(token)],
-    });
-  }
-  jar.delete(COOKIE);
-}
-
 export const currentMember = cache(async (): Promise<Person | null> => {
-  const token = (await cookies()).get(COOKIE)?.value;
-  if (!token) return null;
-  await connection();
-  const { rows } = await (
-    await db()
-  ).execute({
-    sql: `select m.id, m.login, m.name from sessions s join members m on m.id = s.member_id
-          where s.token_hash = ? and s.expires_at > ?`,
-    args: [hash(token), Date.now()],
-  });
-  const [row] = rows;
-  return row
-    ? { id: Number(row.id), login: String(row.login), name: String(row.name) }
-    : null;
+  const requestHeaders = await headers();
+  if (!isAuthConfigured() || !requestHeaders.get("cookie")) return null;
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
+  if (!session) return null;
+  const { githubId, login, name } = session.user;
+  return { id: githubId, login, name };
 });

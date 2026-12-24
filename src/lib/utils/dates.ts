@@ -40,6 +40,9 @@ export const MONTHS = Array.from({ length: 12 }, (_, i) =>
 );
 
 export const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+export const daysBetween = (from: string, to: string) =>
+  Math.round((toMs(to) - toMs(from)) / DAY_MS);
+
 export const addDays = (iso: string, days: number) =>
   dayOf(toMs(iso) + days * DAY_MS);
 

@@ -1,4 +1,4 @@
-import { siteOrigin } from "@/lib/auth/session";
+import { absoluteUrl } from "@/lib/app-url";
 import { sparkline } from "@/lib/utils/sparkline";
 import { longDate, number, plural, shortDate } from "@/lib/utils/dates";
 import { loadYear } from "@/lib/recap/data";
@@ -10,7 +10,7 @@ const dim = paint("2");
 const bold = paint("1");
 
 export async function GET(
-  request: Request,
+  _: Request,
   { params }: RouteContext<"/api/recap/[username]">,
 ) {
   const { username } = await params;
@@ -53,6 +53,6 @@ export async function GET(
         `${dim(shortDate(milestone.date).padEnd(8))}${milestone.title}`,
     ),
     "",
-    `${dim("watch it")}  ${siteOrigin(request)}/${profile.login}`,
+    `${dim("watch it")}  ${absoluteUrl(profile.login)}`,
   ]);
 }

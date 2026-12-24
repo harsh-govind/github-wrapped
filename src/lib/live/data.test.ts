@@ -1,20 +1,22 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { before, test } from "node:test";
 
-process.env.DATABASE_URL = `file:${join(mkdtempSync(join(tmpdir(), "recap-")), "test.db")}`;
-const { db } = await import("@/lib/db/client");
+import { prepareTestDatabase } from "@/lib/db/test-database";
+
+await prepareTestDatabase();
+const { prisma } = await import("@/lib/db/prisma");
 const { checkIn, readLive } = await import("@/lib/live/data");
 const { landPoints } = await import("@/lib/live/land");
 
 before(async () => {
-  await (
-    await db()
-  ).execute(
-    "insert into members (id, login, name, joined_at) values (1, 'ada', 'Ada', 0), (2, 'bob', 'Bob', 0)",
-  );
+  await prisma.developer.createMany({
+    data: ["ada", "bob"].map((login, i) => ({
+      id: i + 1,
+      login,
+      loginKey: login,
+      name: login,
+    })),
+  });
 });
 
 test("counts tabs, recaps being watched and where they are", async () => {
@@ -45,14 +47,13 @@ test("counts tabs, recaps being watched and where they are", async () => {
 });
 
 test("a recap only counts as opened when it is opened", async () => {
-  await checkIn({ id: "d", zone: "Europe/Paris", login: "bob" });
-  await (await db()).execute("update views set at = 5 where member_id = 2");
-  await checkIn({ id: "d", zone: "Europe/Paris", login: "bob" });
-  assert.equal(
-    (await (await db()).execute("select at from views where member_id = 2"))
-      .rows[0].at,
-    5,
-  );
+  const visit = { id: "d", zone: "Europe/Paris", login: "bob" };
+  const viewedAt = new Date(5);
+  await checkIn(visit);
+  await prisma.developer.update({ where: { id: 2 }, data: { viewedAt } });
+  await checkIn(visit);
+  const bob = await prisma.developer.findUniqueOrThrow({ where: { id: 2 } });
+  assert.deepEqual(bob.viewedAt, viewedAt);
 });
 
 test("the globe has land where there is land", () => {

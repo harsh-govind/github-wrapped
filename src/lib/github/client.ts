@@ -1,3 +1,6 @@
+import "server-only";
+
+import { logEvent } from "@/lib/logging/discord";
 import type { GitHubReason, RawPull, Search } from "@/types";
 
 export class GitHubError extends Error {
@@ -42,6 +45,10 @@ export async function api<T>(
   }
   if (response.status === 404) throw new GitHubError("missing");
   if (response.status === 403 || response.status === 429) {
+    void logEvent({
+      kind: "rate_limited",
+      detail: path.split("?")[0],
+    });
     const wait = Number(response.headers.get("retry-after")) * 1000;
     const reset = Number(response.headers.get("x-ratelimit-reset")) * 1000;
     throw new GitHubError(

@@ -5,6 +5,8 @@ import { canRenderMediaOnWeb, renderMediaOnWeb } from "@remotion/web-renderer";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { edit as makeEdit } from "@/lib/video/edit";
 import { RecapVideo } from "@/components/video/recap-video";
+import { cheer } from "@/lib/guest/cheer";
+import { trackEvent } from "@/lib/logging/client";
 import { makeSoundtrack } from "@/lib/video/soundtrack";
 import type { RenderJob, Shape, StudioProps } from "@/types";
 import { FPS, VIDEO_SHAPES } from "@/constants";
@@ -102,6 +104,8 @@ export default function Studio({
         type: "video/mp4",
       });
       setJob({ state: "done", url: URL.createObjectURL(file), file });
+      trackEvent("video_made", shape);
+      cheer();
     } catch (error) {
       if (controller.signal.aborted) return setJob({ state: "idle" });
       console.error(error);
@@ -114,6 +118,7 @@ export default function Studio({
   }
 
   async function share(file: File) {
+    trackEvent("video_shared", shape);
     if (
       matchMedia("(pointer: coarse)").matches &&
       navigator.canShare?.({ files: [file] })

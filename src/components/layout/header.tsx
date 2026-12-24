@@ -1,28 +1,36 @@
-import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
-import { leave, signOut } from "@/lib/recap/actions";
-import { siteAddress } from "@/lib/app-url";
-import { currentMember } from "@/lib/auth/session";
-import { Avatar } from "@/components/common/avatar";
-import { GitHubMark } from "@/components/brand/github-mark";
+
 import { LeaveButton } from "@/components/auth/leave-button";
+import { GitHubMark } from "@/components/brand/github-mark";
+import { Logo } from "@/components/brand/logo";
+import { Avatar } from "@/components/common/avatar";
+import { GuestLinks } from "@/components/guest/guest-links";
 import { Menu } from "@/components/layout/menu";
-import { YEAR } from "@/constants";
+import { StarCount } from "@/components/share/star-count";
+import { StarLink } from "@/components/share/star-link";
+import { leave, signIn, signOut } from "@/lib/auth/actions";
+import { currentMember } from "@/lib/auth/session";
 
 export function Header() {
   return (
     <header className="header">
       <div>
-        <Link href="/" className="wordmark">
-          GitHub <b>Recap</b>
+        <Link href="/" className="wordmark" aria-label="GitHub Recap, home">
+          <Logo />
         </Link>
-        <nav>
-          <Link href="/leaderboard">Leaderboard</Link>
-          <Link href="/compare" className="wide-only">
-            Compare
-          </Link>
-          <Suspense>
+        <nav aria-label="Main">
+          <span className="nav-links">
+            <PageLinks />
+            <Suspense>
+              <PersonalLinks />
+            </Suspense>
+          </span>
+          <StarLink className="boxed star-link">
+            <span>Star</span>
+            <StarCount />
+          </StarLink>
+          <Suspense fallback={<span className="boxed account-space" />}>
             <Account />
           </Suspense>
         </nav>
@@ -31,47 +39,68 @@ export function Header() {
   );
 }
 
-async function Account() {
+function PageLinks() {
+  return (
+    <>
+      <Link href="/leaderboard">Leaderboard</Link>
+      <Link href="/compare">Compare</Link>
+    </>
+  );
+}
+
+async function PersonalLinks() {
   const me = await currentMember();
-  if (!me)
-    return (
-      <a className="boxed" href="/auth/login">
-        <GitHubMark /> Sign in
-      </a>
-    );
-  const site = siteAddress ?? `http://${(await headers()).get("host")}`;
-  const post = `https://x.com/intent/post?${new URLSearchParams({ text: `My ${YEAR} on GitHub:\n`, url: `${site}/${me.login}` })}`;
-  const links = (
+  if (!me) return <GuestLinks />;
+  return (
     <>
       <Link href={`/${me.login}`} prefetch={false}>
         My recap
       </Link>
-      <a href={post} target="_blank" rel="noopener">
+      <Link href={`/${me.login}#share`} prefetch={false}>
         Share on X
-      </a>
+      </Link>
     </>
   );
-  return (
-    <>
-      <span className="nav-links">{links}</span>
-      <Menu
-        label={
-          <>
-            <Avatar id={me.id} size={24} /> <span>{me.login}</span>
-          </>
-        }
-      >
-        <span className="menu-links">
-          {links}
-          <Link href="/compare">Compare</Link>
+}
+
+async function Account() {
+  const me = await currentMember();
+  const pages = (
+    <span className="menu-links">
+      <PageLinks />
+      <PersonalLinks />
+      <StarLink>Star on GitHub</StarLink>
+    </span>
+  );
+  if (!me) {
+    return (
+      <>
+        <form action={signIn}>
+          <button className="boxed">
+            <GitHubMark /> Sign in
+          </button>
+        </form>
+        <span className="phone-menu">
+          <Menu label="Menu">{pages}</Menu>
         </span>
-        <form action={signOut}>
-          <button>Sign out</button>
-        </form>
-        <form action={leave}>
-          <LeaveButton />
-        </form>
-      </Menu>
-    </>
+      </>
+    );
+  }
+  return (
+    <Menu
+      label={
+        <>
+          <Avatar id={me.id} size={24} /> <span>{me.login}</span>
+        </>
+      }
+    >
+      {pages}
+      <form action={signOut}>
+        <button>Sign out</button>
+      </form>
+      <form action={leave}>
+        <LeaveButton />
+      </form>
+    </Menu>
   );
 }

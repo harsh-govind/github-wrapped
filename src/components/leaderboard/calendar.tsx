@@ -17,7 +17,11 @@ import { WEEKDAYS } from "@/constants";
 export function Calendar({ winners, date, today, picked }: CalendarProps) {
   const [month, setMonth] = useState(date.slice(0, 7));
   return (
-    <section className="calendar" aria-label="Daily winners">
+    <section
+      className="calendar"
+      data-picked={picked || undefined}
+      aria-label="Daily winners"
+    >
       <div className="calendar-head">
         <h3 aria-live="polite">
           {longMonth(`${month}-01`)} {month.slice(0, 4)}

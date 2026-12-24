@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after, connection } from "next/server";
-import { Suspense, type CSSProperties, type ReactNode } from "react";
+import { Suspense, type CSSProperties } from "react";
 import { Avatar } from "@/components/common/avatar";
 import { Calendar } from "@/components/leaderboard/calendar";
+import { GuestPlace } from "@/components/guest/guest-place";
+import { JsonLd } from "@/components/seo/json-ld";
+import { boardSchema } from "@/lib/seo/schema";
 import { Pager } from "@/components/common/pager";
 import { Refresher } from "@/components/common/refresher";
 import { Scrub } from "@/components/common/scrub";
@@ -13,11 +16,11 @@ import { addDays, isDay, longDate, number, plural } from "@/lib/utils/dates";
 import { currentDay, yearOf, yearSpan } from "@/lib/utils/edition";
 import { isPeriod, periodTitle, span, step } from "@/lib/leaderboard/periods";
 import {
-  dayCommits,
-  latestDay,
-  ranking,
-  winners,
-} from "@/lib/leaderboard/data";
+  boardVersion,
+  cachedRanking,
+  cachedWinners,
+} from "@/lib/leaderboard/cached";
+import { dayCommits, latestDay } from "@/lib/leaderboard/data";
 import {
   isLoading,
   missingFrom,
@@ -41,10 +44,22 @@ import type {
 
 type Props = PageProps<"/leaderboard/[[...slug]]">;
 
-export const metadata: Metadata = {
-  title: "Leaderboard",
-  description: `Who made the most GitHub contributions each day, week, month and year, from ${YEARS.at(-1)} to ${YEAR}.`,
-};
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug = [] } = await params;
+  const year = YEARS.find((value) => String(value) === slug[0]) ?? YEAR;
+  const isWholeYear = slug.length === 0 || String(year) === slug[0];
+  const path = year === YEAR ? "/leaderboard" : `/leaderboard/${year}`;
+  const title = `GitHub leaderboard ${year}: most contributions`;
+  const description = `Who made the most GitHub contributions in ${year}. See the ranking by year, month, week and day, with a calendar of daily winners.`;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    robots: isWholeYear ? undefined : { index: false, follow: true },
+    openGraph: { title, description, url: path },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
 
 export default function LeaderboardPage(props: Props) {
   return (
@@ -96,12 +111,13 @@ async function Board({ params, searchParams }: Props) {
   const { from } = span(period, date);
   after(() => (year === YEAR ? syncAll(from) : syncPast(year)));
 
+  const version = await boardVersion();
   const [board, history, waiting, missing, daily] = await Promise.all([
-    ranking(period, date, page, 10, me?.id),
-    period === "year" ? null : winners(period, past, 7, yearSpan(year)),
+    cachedRanking(version, period, date, page, 10, me?.id),
+    period === "year" ? null : cachedWinners(version, period, past, 7, year),
     me ? isLoading(me.id) : false,
     missingFrom(year),
-    winners("day", 1, 366, yearSpan(year)),
+    cachedWinners(version, "day", 1, 366, year),
   ]);
   const base = wholeYear
     ? `/leaderboard/${year}`
@@ -226,7 +242,11 @@ async function Board({ params, searchParams }: Props) {
         </div>
       </header>
 
-      <Scrub className="scene ranks">{list}</Scrub>
+      <JsonLd data={boardSchema(year, board.items)} />
+      <section className="scene ranks">
+        {!me && <GuestPlace period={period} date={date} />}
+        {list}
+      </section>
 
       {history && period !== "year" && history.total > 0 && (
         <Scrub className="scene part ranks">
@@ -253,7 +273,10 @@ async function Ranking({
   missing,
   pager,
 }: RankingProps) {
-  const pinned = board.me && !board.items.includes(board.me) ? board.me : null;
+  const pinned =
+    board.me && !board.items.some(({ id }) => id === board.me?.id)
+      ? board.me
+      : null;
   const rows = pinned ? [...board.items, pinned] : board.items;
   const commits =
     period === "day"

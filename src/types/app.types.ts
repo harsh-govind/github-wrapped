@@ -1,4 +1,6 @@
-import { ReactNode } from "react";
+export type AppEnv = "local" | "preview" | "production";
+
+import type { ReactNode } from "react";
 
 export type GitHubMarkProps = { size?: number };
 
@@ -27,3 +29,14 @@ export type ScrubProps = {
 };
 
 export type MenuProps = { label: ReactNode; children: ReactNode };
+
+export type LogoProps = { size?: number };
+
+export type StarLinkProps = { className?: string; children: ReactNode };
+
+export type JsonLdProps = { data: object };
+
+export type ErrorStateProps = {
+  error: Error & { digest?: string };
+  retry: () => void;
+};

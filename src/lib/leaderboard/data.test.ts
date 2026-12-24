@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { before, test } from "node:test";
 
-process.env.DATABASE_URL = `file:${join(mkdtempSync(join(tmpdir(), "recap-")), "test.db")}`;
-const { db } = await import("@/lib/db/client");
+import { prepareTestDatabase } from "@/lib/db/test-database";
+
+await prepareTestDatabase();
+const { prisma } = await import("@/lib/db/prisma");
 const { ranking, winners, raceRecord, dayCommits } =
   await import("@/lib/leaderboard/data");
 const { span, step, periodTitle } = await import("@/lib/leaderboard/periods");
@@ -24,31 +23,35 @@ const DAILY: [number, string, number][] = [
   [3, "2025-12-31", 999], // another year, so it must never count towards this one
 ];
 before(async () => {
-  const client = await db();
-  await client.batch(
-    [
-      ...["ada", "bob", "cyd"].map((login, i) => ({
-        sql: "insert into members (id, login, name, joined_at) values (?, ?, ?, ?)",
-        args: [i + 1, login, login, i + 1],
+  await prisma.developer.createMany({
+    data: ["ada", "bob", "cyd"].map((login, i) => ({
+      id: i + 1,
+      login,
+      loginKey: login,
+      name: login,
+      joinedAt: new Date(i + 1),
+    })),
+  });
+  await prisma.contribution.createMany({
+    data: DAILY.map(([developerId, day, count]) => ({
+      developerId,
+      day,
+      count,
+    })),
+  });
+  await prisma.commit.createMany({
+    data: DAILY.flatMap(([developerId, day, count]) =>
+      Array.from({ length: count }, (_, i) => ({
+        developerId,
+        sha: `${day}-${i}`,
+        day,
+        authoredAt: `${day}T${String(9 + (i % 3)).padStart(2, "0")}:00:00Z`,
+        repo: "a/b",
+        message: "m",
+        url: "u",
       })),
-      ...DAILY.flatMap(([id, day, n]) => [
-        {
-          sql: "insert into contributions (member_id, day, count) values (?, ?, ?)",
-          args: [id, day, n],
-        },
-        ...Array.from({ length: n }, (_, i) => ({
-          sql: "insert into commits (member_id, sha, day, authored_at, repo, message, url) values (?, ?, ?, ?, 'a/b', 'm', 'u')",
-          args: [
-            id,
-            `${day}-${i}`,
-            day,
-            `${day}T${String(9 + (i % 3)).padStart(2, "0")}:00:00Z`,
-          ],
-        })),
-      ]),
-    ],
-    "write",
-  );
+    ),
+  });
 });
 
 test("periods stay inside the edition", () => {

@@ -3,11 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "pnpm db:migrate && next dev",
+    "build": "prisma generate && next build",
+    "start": "pnpm db:migrate && next start",
+    "postinstall": "prisma generate",
     "lint": "eslint",
-    "test": "node --test lib/*.test.ts"
+    "typecheck": "next typegen && tsc --noEmit",
+    "format": "prettier --write .",
+    "test": "node --conditions=react-server --import tsx --test \"src/**/*.test.ts\"",
+    "db:migrate": "tsx prisma/migrate.ts",
+    "db:seed": "node --conditions=react-server --import tsx prisma/seed/seed-developers.ts"
   },
   "dependencies": {
     "@better-auth/prisma-adapter": "^1.7.31",

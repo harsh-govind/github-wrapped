@@ -1,11 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
-import { compare } from "@/lib/recap/actions";
+import { compare } from "@/lib/compare/actions";
+import { useGuest } from "@/hooks/use-guest";
 import type { CompareFormProps } from "@/types";
 
 export function CompareForm({ a = "", b = "" }: CompareFormProps) {
+  const { me } = useGuest();
   const [state, action, pending] = useActionState(compare, null);
+  const known = a || (me && me.toLowerCase() !== b.toLowerCase() ? me : "");
   const field = (
     name: "a" | "b",
     label: string,
@@ -33,7 +36,7 @@ export function CompareForm({ a = "", b = "" }: CompareFormProps) {
   );
   return (
     <form action={action} className="compare-form">
-      {field("a", "First GitHub username", "you", state?.a ?? a)}
+      {field("a", "First GitHub username", "you", state?.a ?? known)}
       <span>vs</span>
       {field("b", "Second GitHub username", "a-friend", state?.b ?? b)}
       <button className="button" disabled={pending}>

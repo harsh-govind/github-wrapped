@@ -2,65 +2,73 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import type { ShareProps } from "@/types";
-import { CARD_SHAPES } from "@/constants";
 
-export function Share({ card, page, text, filename, wideOnly }: ShareProps) {
-  const [shape, setShape] = useState<keyof typeof CARD_SHAPES>("wide");
+import { ShareDialog } from "@/components/share/share-dialog";
+import { APP_ORIGIN, CARD_SHAPES, CARD_THEMES, SHARE_HASH } from "@/constants";
+import { useGuest } from "@/hooks/use-guest";
+import { cheer } from "@/lib/guest/cheer";
+import { trackEvent } from "@/lib/logging/client";
+import { copyImage } from "@/lib/share/image";
+import type { CardShape, ShareProps } from "@/types";
+
+export function Share({
+  card,
+  page,
+  text,
+  filename,
+  owner,
+  isPlain,
+}: ShareProps) {
+  const { me } = useGuest();
+  const isMine = owner && me?.toLowerCase() === owner.toLowerCase();
+  const [shape, setShape] = useState<CardShape>("wide");
+  const [color, setColor] = useState("green");
   const [note, setNote] = useState("");
-  const src = shape === "wide" ? card : `${card}?shape=tall`;
-  const image = useRef<Promise<Blob> | null>(null);
+  const [posting, setPosting] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const image = useRef<{ src: string; blob: Promise<Blob> } | null>(null);
+  const options = new URLSearchParams();
+  if (shape === "tall") options.set("shape", shape);
+  if (color !== "green") options.set("color", color);
+  const src = options.size ? `${card}?${options}` : card;
 
-  useEffect(() => {
-    const loading = fetch(src).then((response) => {
-      if (!response.ok) throw new Error(`Card failed with ${response.status}`);
-      return response.blob();
-    });
-    loading.catch(() => {});
-    image.current = loading;
-  }, [src]);
-
-  async function copyImage(): Promise<boolean> {
-    try {
-      await navigator.clipboard.write([
-        new ClipboardItem({ "image/png": image.current! }),
-      ]);
-      return true;
-    } catch {
-      return false;
+  function getImage() {
+    if (image.current?.src !== src) {
+      const blob = fetch(src).then((response) => {
+        if (!response.ok) throw new Error(`Card failed: ${response.status}`);
+        return response.blob();
+      });
+      blob.catch(() => {
+        image.current = null;
+      });
+      image.current = { src, blob };
     }
+    return image.current.blob;
   }
 
-  async function post() {
-    const url = new URL(page, location.href).href;
-    if (matchMedia("(pointer: coarse)").matches) {
-      try {
-        const file = new File([await image.current!], filename, {
-          type: "image/png",
-        });
-        if (navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file], text: `${text}\n${url}` });
-          return;
-        }
-      } catch (error) {
-        if ((error as Error).name === "AbortError") return;
-      }
-    }
-    const copied = await copyImage();
+  useEffect(() => {
+    const open = () => {
+      if (location.hash !== SHARE_HASH) return;
+      root.current?.scrollIntoView({ block: "center" });
+      setPosting(true);
+      history.replaceState(history.state, "", location.pathname);
+    };
+    open();
+    addEventListener("hashchange", open);
+    return () => removeEventListener("hashchange", open);
+  }, []);
+
+  async function copy() {
+    const copied = await copyImage(getImage());
     setNote(
       copied
-        ? "Image copied. Paste it into your post."
-        : "Download the image and add it to your post.",
-    );
-    window.open(
-      `https://x.com/intent/post?${new URLSearchParams({ text: `${text}\n`, url })}`,
-      "_blank",
-      "noopener",
+        ? "Image copied."
+        : "This browser can’t copy images. Download it instead.",
     );
   }
 
   return (
-    <div className="share">
+    <div className="share" ref={root}>
       <div className="share-card">
         <Image
           key={src}
@@ -71,27 +79,23 @@ export function Share({ card, page, text, filename, wideOnly }: ShareProps) {
           data-shape={shape}
         />
       </div>
-      <div className="share-actions">
-        <button type="button" className="button" onClick={post}>
-          Post on X
-        </button>
-        <button
-          type="button"
-          className="button quiet"
-          onClick={async () =>
-            setNote(
-              (await copyImage())
-                ? "Image copied."
-                : "This browser can’t copy images. Download it instead.",
-            )
-          }
-        >
-          Copy image
-        </button>
-        <a className="button quiet" href={src} download={filename}>
-          Download
-        </a>
-        {!wideOnly && (
+      {!isPlain && (
+        <div className="card-options">
+          <fieldset className="swatches">
+            <legend className="sr-only">Card colour</legend>
+            {Object.entries(CARD_THEMES).map(([id, { name, accent }]) => (
+              <label key={id} title={name}>
+                <input
+                  type="radio"
+                  name="color"
+                  aria-label={name}
+                  checked={color === id}
+                  onChange={() => setColor(id)}
+                />
+                <span style={{ background: accent }} />
+              </label>
+            ))}
+          </fieldset>
           <fieldset>
             <legend className="sr-only">Card shape</legend>
             {(["wide", "tall"] as const).map((option) => (
@@ -106,11 +110,45 @@ export function Share({ card, page, text, filename, wideOnly }: ShareProps) {
               </label>
             ))}
           </fieldset>
-        )}
+        </div>
+      )}
+      <div className="share-actions">
+        <button
+          type="button"
+          className="button"
+          onPointerEnter={() => void getImage().catch(() => {})}
+          onClick={() => setPosting(true)}
+        >
+          Post on X
+        </button>
+        <button type="button" className="button quiet" onClick={copy}>
+          Copy image
+        </button>
+        <a
+          className="button quiet"
+          href={src}
+          download={filename}
+          onClick={() => {
+            trackEvent("card_downloaded", `${shape}, ${color}`);
+            cheer();
+          }}
+        >
+          Download
+        </a>
       </div>
       <p className="share-note" role="status">
         {note}
       </p>
+      {posting && (
+        <ShareDialog
+          image={src}
+          url={`${APP_ORIGIN}${page}`}
+          text={isMine ? text.replace(`${owner}’s`, "My") : text}
+          filename={filename}
+          getImage={getImage}
+          onClose={() => setPosting(false)}
+        />
+      )}
     </div>
   );
 }

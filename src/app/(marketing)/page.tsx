@@ -1,39 +1,52 @@
-import Link from "next/link";
-import { connection } from "next/server";
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Avatar } from "@/components/common/avatar";
-import { CompareForm } from "@/components/compare/compare-form";
-import { Lookup } from "@/components/recap/lookup";
-import { World } from "@/components/live/world";
+
 import { Scrub } from "@/components/common/scrub";
+import { CompareForm } from "@/components/compare/compare-form";
+import { RecentLookups } from "@/components/guest/recent-lookups";
+import { World } from "@/components/live/world";
+import { Featured } from "@/components/marketing/featured";
+import { Keepsakes } from "@/components/marketing/keepsakes";
+import { Podium } from "@/components/marketing/podium";
+import { Questions } from "@/components/marketing/questions";
 import { Tiles } from "@/components/marketing/tiles";
-import { number } from "@/lib/utils/dates";
-import { currentDay } from "@/lib/utils/edition";
-import { ranking } from "@/lib/leaderboard/data";
+import { Together } from "@/components/marketing/together";
+import { Wall } from "@/components/marketing/wall";
+import { Lookup } from "@/components/recap/lookup";
+import { JsonLd } from "@/components/seo/json-ld";
+import { StarCount } from "@/components/share/star-count";
+import { StarLink } from "@/components/share/star-link";
 import { SIGN_IN_NOTICES, YEAR } from "@/constants";
+import { homeSchema } from "@/lib/seo/schema";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main>
+      <JsonLd data={homeSchema()} />
       <section className="scene hero split">
         <div>
           <h1>
             Your {YEAR} <span>on GitHub.</span>
           </h1>
           <p className="lead">
-            Type a username. Get a short film and a card to share.
+            Type a username. Get a short film, a video and a card to share.
           </p>
           <Lookup />
+          <RecentLookups />
           <Suspense>
             <Notice searchParams={searchParams} />
           </Suspense>
         </div>
-        <Suspense>
-          <Leaders />
+        <Suspense fallback={<div className="winners-space" />}>
+          <Podium />
         </Suspense>
       </section>
 
-      <World />
+      <Suspense fallback={<div className="wall" />}>
+        <Wall />
+      </Suspense>
 
       <Scrub className="gather" pinned>
         <div className="scene pin">
@@ -44,80 +57,68 @@ export default function Home({ searchParams }: PageProps<"/">) {
         </div>
       </Scrub>
 
-      <Scrub className="scene versus">
+      <Scrub className="scene part">
+        <h2>
+          Then keep it, <span>and show it off.</span>
+        </h2>
+        <Keepsakes />
+      </Scrub>
+
+      <World />
+
+      <Scrub className="scene part">
+        <h2>
+          Start with someone <span>you know.</span>
+        </h2>
+        <Suspense fallback={<div className="featured-space" />}>
+          <Featured />
+        </Suspense>
+      </Scrub>
+
+      <Scrub className="scene part">
+        <h2>
+          Everyone’s {YEAR}, <span>added together.</span>
+        </h2>
+        <Suspense fallback={<div className="together-space" />}>
+          <Together />
+        </Suspense>
+      </Scrub>
+
+      <Scrub className="scene part">
         <h2>
           Your year <span>against anyone’s.</span>
         </h2>
         <CompareForm />
+      </Scrub>
+
+      <Scrub className="scene part">
+        <h2>Good questions.</h2>
+        <Questions />
+      </Scrub>
+
+      <Scrub className="scene part star-scene">
+        <h2>
+          Like it? <span>Give it a star.</span>
+        </h2>
+        <p className="lead">A star on GitHub is how other people find it.</p>
+        <StarLink className="button">
+          Star on GitHub
+          <Suspense>
+            <StarCount />
+          </Suspense>
+        </StarLink>
       </Scrub>
     </main>
   );
 }
 
 async function Notice({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
-  const { signin } = await searchParams;
-  const text = typeof signin === "string" ? SIGN_IN_NOTICES[signin] : undefined;
+  const { signin, error } = await searchParams;
+  const key = error === "access_denied" ? error : signin;
+  const text = typeof key === "string" ? SIGN_IN_NOTICES[key] : undefined;
   return text ? (
     <p className="notice" role="alert">
       {text}
     </p>
   ) : null;
-}
-
-async function Leaders() {
-  await connection();
-  const { items } = await ranking("year", currentDay(), 1, 3);
-  return (
-    <aside className="winners" aria-label={`Top of ${YEAR}`}>
-      <ol>
-        {[0, 1, 2].map((i) => {
-          const row = items[i];
-          return (
-            <li key={i} data-step={i + 1}>
-              {i === 0 && <Crown />}
-              {row ? (
-                <Link href={`/${row.login}`} prefetch={false}>
-                  <Avatar id={row.id} size={i === 0 ? 92 : 68} />
-                  <strong>{row.login}</strong>
-                </Link>
-              ) : (
-                <a href="#profile">
-                  <span className="vacant" />
-                  <strong>Open spot</strong>
-                </a>
-              )}
-              <div>
-                <b>{row?.place ?? i + 1}</b>
-                {row && (
-                  <span>
-                    {number(row.count)}
-                    <small>contributions</small>
-                  </span>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="actions">
-        <Link className="button quiet" href="/leaderboard">
-          See the leaderboard
-        </Link>
-      </p>
-    </aside>
-  );
-}
-
-function Crown() {
-  return (
-    <svg
-      className="crown"
-      viewBox="0 0 48 34"
-      width="46"
-      height="33"
-      aria-hidden="true"
-    >
-      <path d="M5 30 1.5 9.5a2 2 0 0 1 3.2-1.9L14 15 22.300 2.400a2 2 0 0 1 3.400 0L34 15l9.300-7.400a2 2 0 0 1 3.200 1.900L43 30a3 3 0 0 1-3 2.500H8A3 3 0 0 1 5 30Z" />
-    </svg>
-  );
 }

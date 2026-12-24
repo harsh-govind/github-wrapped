@@ -9,7 +9,8 @@ import { Scrub } from "@/components/common/scrub";
 import { Share } from "@/components/share/share";
 import { runningTotal, verdict } from "@/lib/compare/rounds";
 import { number } from "@/lib/utils/dates";
-import { recordPerson, syncPast } from "@/lib/leaderboard/sync";
+import { recordDeveloper, syncPast } from "@/lib/leaderboard/sync";
+import { logEvent } from "@/lib/logging/discord";
 import { loadVersus } from "@/lib/compare/data";
 import { COMPARE_PROBLEMS, FIRST_DAY, YEAR } from "@/constants";
 import type { RoundRowProps, Year } from "@/types";
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const result = await loadVersus(a, b);
   if (!result.ok) return { title: "Not found", robots: { index: false } };
   const [left, right] = [result.a.profile.login, result.b.profile.login];
-  const title = `${left} vs ${right}`;
+  const title = `${left} vs ${right} on GitHub in ${YEAR}`;
   const description = `${verdict(left, right, result.rounds)}. ${number(result.a.stats.total)} and ${number(result.b.stats.total)} contributions in ${YEAR}.`;
   const images = [
     {
@@ -34,6 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
+    alternates: { canonical: `/compare/${[left, right].sort().join("/")}` },
     openGraph: { title, description, images },
     twitter: { card: "summary_large_image", title, description, images },
   };
@@ -67,8 +69,14 @@ export default async function VersusPage({ params }: Props) {
       days,
     } of people) {
       if (id !== null && kind === "User")
-        await recordPerson({ id, login, name }, days);
+        await recordDeveloper({ id, login, name }, days);
     }
+    await logEvent({
+      kind: "compared",
+      title: `${left} vs ${right}`,
+      detail: outcome,
+      path: page,
+    });
     await syncPast();
   });
   const [left, right] = people.map(({ profile }) => profile.login);
@@ -133,7 +141,7 @@ export default async function VersusPage({ params }: Props) {
           Settle it <span>in public.</span>
         </h2>
         <Share
-          wideOnly
+          isPlain
           card={`${page}/card`}
           page={page}
           filename={`${left}-vs-${right}-${YEAR}.png`}

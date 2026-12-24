@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  login         String
+  githubId      Int       @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @default(now()) @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Developer {
+  id             Int            @id
+  login          String
+  loginKey       String
+  name           String
+  joinedAt       DateTime?
+  calendarReadAt DateTime?
+  viewedAt       DateTime?
+  commitScope    String?
+  commitScopeAt  DateTime?
+  commitsReadAt  DateTime?
+  commitsFrom    String?
+  claimedAt      DateTime?
+  createdAt      DateTime       @default(now())
+  contributions  Contribution[]
+  commits        Commit[]
+  pastYears      PastYear[]
+
+  @@index([loginKey])
+  @@index([viewedAt])
+  @@index([calendarReadAt])
+  @@map("developer")
+}
+
+model Contribution {
+  developerId Int
+  day         String
+  count       Int
+  developer   Developer @relation(fields: [developerId], references: [id], onDelete: Cascade)
+
+  @@id([day, developerId])
+  @@index([developerId, day])
+  @@map("contribution")
+}
+
+model Commit {
+  developerId Int
+  sha         String
+  day         String
+  authoredAt  String
+  repo        String
+  message     String
+  url         String
+  developer   Developer @relation(fields: [developerId], references: [id], onDelete: Cascade)
+
+  @@id([developerId, sha])
+  @@index([day, developerId])
+  @@map("commit")
+}
+
+model PastYear {
+  developerId Int
+  year        Int
+  developer   Developer @relation(fields: [developerId], references: [id], onDelete: Cascade)
+
+  @@id([developerId, year])
+  @@map("past_year")
+}
+
+model HiddenDeveloper {
+  id        Int      @id
+  createdAt DateTime @default(now())
+
+  @@map("hidden_developer")
+}
+
+model Visit {
+  id         String   @id
+  zone       String
+  seenAt     DateTime
+  watchingId Int?
+
+  @@index([seenAt])
+  @@map("visit")
+}

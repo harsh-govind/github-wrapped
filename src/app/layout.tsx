@@ -4,9 +4,15 @@ import { Suspense } from "react";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { LiveStrip } from "@/components/live/live-strip";
-import { siteAddress } from "@/lib/app-url";
+import { StarNudge } from "@/components/share/star-nudge";
+import { APP_URL } from "@/lib/app-url";
 import "@/app/globals.css";
-import { YEAR } from "@/constants";
+import {
+  APP_NAME,
+  SEO_DESCRIPTION,
+  SEO_KEYWORDS,
+  SEO_TITLE,
+} from "@/constants";
 
 const mono = localFont({
   variable: "--font-mono",
@@ -22,17 +28,57 @@ const sans = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: siteAddress ? new URL(siteAddress) : undefined,
+  metadataBase: new URL(APP_URL),
   title: {
-    default: `GitHub Recap: watch your ${YEAR}`,
-    template: "%s | GitHub Recap",
+    default: SEO_TITLE,
+    template: `%s | ${APP_NAME}`,
   },
-  description: `Type a GitHub username and watch ${YEAR} as a short film, with a card to share.`,
+  description: SEO_DESCRIPTION,
+  applicationName: APP_NAME,
+  keywords: SEO_KEYWORDS,
+  category: "technology",
+  creator: APP_NAME,
+  publisher: APP_NAME,
+  formatDetection: { telephone: false, email: false, address: false },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/icons/apple-icon.png",
+  },
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    title: SEO_TITLE,
+    description: SEO_DESCRIPTION,
+    url: "/",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SEO_TITLE,
+    description: SEO_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: "#000000",
   colorScheme: "dark",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -49,6 +95,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Header />
         {children}
         <Footer />
+        <StarNudge />
       </body>
     </html>
   );

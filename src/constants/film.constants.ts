@@ -13,3 +13,7 @@ export const LIFT = 2.4;
 export const FOV = 30;
 
 export const GRAPH_ASSEMBLE_SECONDS = 1.7;
+
+export const UPRIGHT_STRETCH = 1.7;
+
+export const UPRIGHT_SQUEEZE = 0.4;

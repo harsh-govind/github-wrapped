@@ -17,3 +17,5 @@ export type Live = {
   people: number;
 };
 export type Place = { country: string; lat: number; lon: number };
+
+export type CheckIn = { id: string; zone: string; login: string | null };

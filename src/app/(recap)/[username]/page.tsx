@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
+import { Suspense, type CSSProperties } from "react";
 import Link from "next/link";
 import { after } from "next/server";
 import { Bars } from "@/components/common/bars";
 import { GitHubMark } from "@/components/brand/github-mark";
 import { RecapFilm } from "@/components/film/recap-film";
+import { GuestMe } from "@/components/guest/guest-me";
+import { RememberVisit } from "@/components/guest/remember-visit";
+import { TypeAndTwin } from "@/components/recap/type-and-twin";
+import { JsonLd } from "@/components/seo/json-ld";
+import { isHidden } from "@/lib/leaderboard/sync";
+import { findPersona } from "@/lib/recap/persona";
+import { recapSchema } from "@/lib/seo/schema";
 import { Heatmap } from "@/components/recap/heatmap";
 import { Lookup } from "@/components/recap/lookup";
 import { Roadmap } from "@/components/recap/roadmap";
@@ -16,7 +23,7 @@ import { currentMember } from "@/lib/auth/session";
 import { findBadges } from "@/lib/recap/badges";
 import { longDate, number, plural, weekday } from "@/lib/utils/dates";
 import { raceRecord } from "@/lib/leaderboard/data";
-import { recordPerson, syncPast } from "@/lib/leaderboard/sync";
+import { recordDeveloper, syncPast } from "@/lib/leaderboard/sync";
 import { findScenes, languageRows, top } from "@/lib/recap/scenes";
 import { loadYear } from "@/lib/recap/data";
 import { APP_HOST, BADGE_FAMILIES, FIRST_DAY, YEAR } from "@/constants";
@@ -30,7 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!result.ok) return { title: "Not found", robots: { index: false } };
 
   const { profile, stats } = result.data;
-  const title = `${profile.login}’s ${YEAR}`;
+  const hidden = profile.id !== null && (await isHidden(profile.id));
+  const title = `${profile.login}’s ${YEAR} on GitHub`;
   const description = summary(result.data);
   const images = [
     {
@@ -43,7 +51,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    openGraph: { title, description, images },
+    alternates: { canonical: `/${profile.login}` },
+    robots: hidden ? { index: false } : undefined,
+    openGraph: {
+      title,
+      description,
+      images,
+      type: "profile",
+      username: profile.login,
+      url: `/${profile.login}`,
+    },
     twitter: { card: "summary_large_image", title, description, images },
   };
 }
@@ -72,10 +89,11 @@ export default async function RecapPage({ params }: Props) {
   const { id, login, name, kind } = profile;
   if (id !== null && kind === "User") {
     after(async () => {
-      await recordPerson({ id, login, name }, days);
+      await recordDeveloper({ id, login, name }, days);
       await syncPast();
     });
   }
+  const persona = findPersona(data);
   const badges = findBadges({ login: profile.login, race, ...data });
   const page = `/${profile.login}`;
 
@@ -89,6 +107,8 @@ export default async function RecapPage({ params }: Props) {
 
   return (
     <main className="recap">
+      <JsonLd data={recapSchema(profile, stats)} />
+      <RememberVisit login={profile.login} />
       <h1 className="sr-only">
         {profile.login}’s {year} on GitHub
       </h1>
@@ -138,7 +158,8 @@ export default async function RecapPage({ params }: Props) {
           card={`${page}/card`}
           page={page}
           filename={`${profile.login}-${year}.png`}
-          text={`${whose} ${year} on GitHub:\n\n${summary(data)}.`}
+          owner={profile.login}
+          text={`${whose} ${year} on GitHub:\n\n${summary(data)}.\n${persona.name.replace("The ", "Type: ")}.`}
         />
         {partial && (
           <p className="notice" role="status">
@@ -147,6 +168,14 @@ export default async function RecapPage({ params }: Props) {
           </p>
         )}
       </Scrub>
+
+      {stats.total > 0 && (
+        <Scrub id="type" className="scene part type-scene">
+          <Suspense>
+            <TypeAndTwin data={data} />
+          </Suspense>
+        </Scrub>
+      )}
 
       <Scrub id="roadmap" className="roadmap-scene" pinned>
         <div className="scene">
@@ -188,6 +217,7 @@ export default async function RecapPage({ params }: Props) {
           >
             Compare with someone
           </Link>
+          {!me && <GuestMe login={profile.login} />}
         </p>
       </Scrub>
     </main>

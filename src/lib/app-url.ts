@@ -1,7 +1,7 @@
 import { APP_HOST } from "@/constants";
 
-export const siteAddress: string | null = process.env.SITE_URL
+export const APP_URL = process.env.SITE_URL
   ? new URL(process.env.SITE_URL).origin
-  : process.env.NODE_ENV === "production"
-    ? `https://${APP_HOST}`
-    : null;
+  : `https://${APP_HOST}`;
+
+export const absoluteUrl = (path: string) => new URL(path, APP_URL).toString();

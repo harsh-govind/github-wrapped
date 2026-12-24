@@ -1,7 +1,8 @@
 import { networkInterfaces } from "node:os";
 import type { NextConfig } from "next";
 
-/** This computer's own Wi-Fi addresses, so `pnpm dev` also works from a phone on the same network. */
+import { SECURITY_HEADERS } from "./src/constants/security.constants";
+
 const ownAddresses = Object.values(networkInterfaces())
   .flatMap((list) => list ?? [])
   .filter((entry) => entry.family === "IPv4" && !entry.internal)
@@ -11,9 +12,8 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ownAddresses,
   cacheComponents: true,
   partialPrefetching: true,
+  poweredByHeader: false,
   experimental: {
-    // Merging modules puts two copies of Mediabunny, which Remotion encodes with, on the page, and
-    // the two refuse each other's data.
     turbopackScopeHoisting: false,
   },
   images: {
@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
       { protocol: "https", hostname: "github.com", pathname: "/*.png" },
     ],
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
 };
 

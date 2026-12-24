@@ -1,5 +1,4 @@
 import { PERIODS } from "@/constants";
-import { ranking } from "@/lib/leaderboard/data";
 import { ReactNode } from "react";
 
 export type DayWinner = { id: number; names: string; count: number };
@@ -28,6 +27,8 @@ export type Page<T> = {
   pages: number;
 };
 
+export type RankingPage = Page<RankingRow> & { me: RankingRow | null };
+
 export type Winner = {
   start: string;
   people: Person[];
@@ -49,13 +50,13 @@ export type DayCommit = {
 
 export type Period = (typeof PERIODS)[number];
 
-export type SyncMember = {
+export type SyncDeveloper = {
   id: number;
   login: string;
-  scope: string | null;
-  scopeAt: number;
-  syncedAt: number | null;
-  syncedFrom: string | null;
+  commitScope: string | null;
+  commitScopeAt: Date | null;
+  commitsReadAt: Date | null;
+  commitsFrom: string | null;
 };
 
 export type DayCounts = { date: string; count: number }[];
@@ -67,7 +68,7 @@ export type RankingProps = {
   waiting: boolean;
   missing: number;
   pager: ReactNode;
-  board: Awaited<ReturnType<typeof ranking>>;
+  board: RankingPage;
 };
 
 export type PlaceProps = {

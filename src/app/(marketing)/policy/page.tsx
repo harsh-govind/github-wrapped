@@ -4,6 +4,7 @@ import { YEAR, YEARS } from "@/constants";
 
 export const metadata: Metadata = {
   title: "Policy",
+  alternates: { canonical: "/policy" },
   description:
     "GitHub Recap is an independent project, not affiliated with GitHub. What it reads, what it keeps and how to delete it.",
 };

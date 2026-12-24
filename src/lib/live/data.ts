@@ -1,93 +1,79 @@
-import { db } from "@/lib/db/client";
-import { placeOf } from "@/lib/live/zones";
-import type { Live, LivePlace } from "@/types";
-import { HERE_FOR, WEEK_MS } from "@/constants";
+import "server-only";
 
-export async function checkIn({
-  id,
-  zone,
-  login,
-}: {
-  id: string;
-  zone: string;
-  login: string | null;
-}): Promise<void> {
-  const client = await db();
-  const now = Date.now();
-  const { rows } = login
-    ? await client.execute({
-        sql: "select id from members where lower(login) = lower(?)",
-        args: [login],
-      })
-    : { rows: [] };
-  const watching = rows.length ? Number(rows[0].id) : null;
-  await client.batch(
-    [
-      ...(watching === null
-        ? []
-        : [
-            {
-              sql: `insert into views (member_id, at) select ?1, ?2
-            where not exists (select 1 from visits where id = ?3 and watching = ?1)
-            on conflict (member_id) do update set at = excluded.at`,
-              args: [watching, now, id],
-            },
-          ]),
-      {
-        sql: `insert into visits (id, zone, seen_at, watching) values (?, ?, ?, ?)
-            on conflict (id) do update set seen_at = excluded.seen_at, watching = excluded.watching`,
-        args: [id, placeOf(zone) ? zone : "", now, watching],
-      },
-    ],
-    "write",
-  );
+import { HERE_FOR, LATEST_RECAPS, WEEK_MS } from "@/constants";
+import { prisma } from "@/lib/db/prisma";
+import { findDeveloper } from "@/lib/leaderboard/data";
+import { placeOf } from "@/lib/live/zones";
+import type { CheckIn, Live, LivePlace } from "@/types";
+
+export async function checkIn({ id, zone, login }: CheckIn): Promise<void> {
+  const seenAt = new Date();
+  const [developer, visit] = await Promise.all([
+    login ? findDeveloper(login) : null,
+    prisma.visit.findUnique({ where: { id }, select: { watchingId: true } }),
+  ]);
+  const watchingId = developer?.id ?? null;
+  await prisma.visit.upsert({
+    where: { id },
+    create: { id, zone: placeOf(zone) ? zone : "", seenAt, watchingId },
+    update: { seenAt, watchingId },
+  });
+  if (watchingId !== null && visit?.watchingId !== watchingId) {
+    await prisma.developer.updateMany({
+      where: { id: watchingId },
+      data: { viewedAt: seenAt },
+    });
+  }
 }
 
 export async function readLive(now = Date.now()): Promise<Live> {
-  const client = await db();
-  const [visits, latest, people] = await client.batch(
-    [
-      {
-        sql: `select zone, count(*) as week, sum(seen_at > ?1) as now, sum(seen_at > ?1 and watching is not null) as watching
-            from visits where seen_at > ?2 group by zone`,
-        args: [now - HERE_FOR, now - WEEK_MS],
-      },
-      "select m.id, m.login, v.at from views v join members m on m.id = v.member_id order by v.at desc limit 8",
-      "select count(*) as n from members",
-      { sql: "delete from visits where seen_at < ?", args: [now - WEEK_MS] },
-    ],
-    "write",
-  );
-
-  const live: Live = {
-    here: 0,
-    watching: 0,
-    week: 0,
-    places: [],
-    latest: [],
-    people: Number(people.rows[0].n),
+  const since = new Date(now - WEEK_MS);
+  const present = {
+    seenAt: { gt: new Date(now - HERE_FOR) },
   };
+  const [week, here, watching, latest, people] = await Promise.all([
+    prisma.visit.groupBy({
+      by: ["zone"],
+      _count: true,
+      where: { seenAt: { gt: since } },
+    }),
+    prisma.visit.groupBy({ by: ["zone"], _count: true, where: present }),
+    prisma.visit.count({ where: { ...present, watchingId: { not: null } } }),
+    prisma.developer.findMany({
+      where: { viewedAt: { not: null } },
+      orderBy: { viewedAt: "desc" },
+      take: LATEST_RECAPS,
+      select: { id: true, login: true, viewedAt: true },
+    }),
+    prisma.developer.count(),
+    prisma.visit.deleteMany({ where: { seenAt: { lt: since } } }),
+  ]);
+
+  const hereByZone = new Map(here.map(({ zone, _count }) => [zone, _count]));
   const places = new Map<string, LivePlace>();
-  for (const row of visits.rows) {
-    const [here, week] = [Number(row.now), Number(row.week)];
-    live.here += here;
-    live.week += week;
-    live.watching += Number(row.watching);
-    const place = placeOf(String(row.zone));
+  for (const { zone, _count } of week) {
+    const place = placeOf(zone);
     if (!place) continue;
     const key = `${place.lat} ${place.lon}`;
     const known = places.get(key) ?? { ...place, now: 0, week: 0 };
     places.set(key, {
       ...known,
-      now: known.now + here,
-      week: known.week + week,
+      now: known.now + (hereByZone.get(zone) ?? 0),
+      week: known.week + _count,
     });
   }
-  live.places = [...places.values()].sort((a, b) => b.week - a.week);
-  live.latest = latest.rows.map((row) => ({
-    id: Number(row.id),
-    login: String(row.login),
-    secondsAgo: Math.max(0, Math.round((now - Number(row.at)) / 1000)),
-  }));
-  return live;
+  const sum = (groups: { _count: number }[]) =>
+    groups.reduce((total, { _count }) => total + _count, 0);
+  return {
+    here: sum(here),
+    watching,
+    week: sum(week),
+    people,
+    places: [...places.values()].sort((a, b) => b.week - a.week),
+    latest: latest.map(({ id, login, viewedAt }) => ({
+      id,
+      login,
+      secondsAgo: Math.max(0, Math.round((now - viewedAt!.getTime()) / 1000)),
+    })),
+  };
 }

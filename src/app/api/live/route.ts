@@ -1,21 +1,30 @@
-import { checkIn, readLive } from "@/lib/live/data";
+import { LIVE_SHARED_FOR, VISIT_ID_PATTERN } from "@/constants";
 import { isUsername } from "@/lib/github/username";
+import { checkIn, readLive } from "@/lib/live/data";
 import { placeOf } from "@/lib/live/zones";
+import { isSameOrigin, readBody } from "@/lib/utils/request";
 import type { Live } from "@/types";
 
 let shared: { at: number; live: Promise<Live> } | null = null;
 
+function readShared() {
+  if (!shared || Date.now() - shared.at > LIVE_SHARED_FOR) {
+    const live = readLive();
+    shared = { at: Date.now(), live };
+    live.catch(() => {
+      shared = null;
+    });
+  }
+  return shared.live;
+}
+
 export async function POST(request: Request) {
-  if (
-    (request.headers.get("sec-fetch-site") ?? "same-origin") !== "same-origin"
-  )
-    return new Response(null, { status: 403 });
-  const body: unknown = await request.json().catch(() => null);
-  const { id, zone, login } = (body ?? {}) as Record<string, unknown>;
+  if (!isSameOrigin(request)) return new Response(null, { status: 403 });
+  const { id, zone, login } = await readBody(request);
   if (
     typeof id !== "string" ||
-    !/^[a-z0-9]{16,40}$/.test(id) ||
-    typeof zone !== "string"
+    typeof zone !== "string" ||
+    !VISIT_ID_PATTERN.test(id)
   ) {
     return new Response(null, { status: 400 });
   }
@@ -24,15 +33,8 @@ export async function POST(request: Request) {
     zone,
     login: typeof login === "string" && isUsername(login) ? login : null,
   });
-  if (!shared || Date.now() - shared.at > 2000) {
-    const live = readLive();
-    shared = { at: Date.now(), live };
-    live.catch(() => {
-      shared = null;
-    });
-  }
   return Response.json(
-    { ...(await shared.live), you: placeOf(zone) ?? null },
+    { ...(await readShared()), you: placeOf(zone) ?? null },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
