@@ -103,9 +103,9 @@ export default function PolicyPage() {
               with your username. That deletes everything above straight away,
               including your wins. Nobody else can do this for you, or refresh
               your recap. We keep only your GitHub id, so that looking you up
-              again doesn’t add you back. Messages already in our logs stay
-              there. You can also remove this app’s access in your GitHub
-              settings, under Applications.
+              again doesn’t add you back. Records already in our logs, PostHog
+              and Clarity stay there. You can also remove this app’s access in
+              your GitHub settings, under Applications.
             </p>
           </div>
         </Scrub>
@@ -118,10 +118,9 @@ export default function PolicyPage() {
               there, whether they are watching a recap, and the device’s time
               zone. We aren’t told whose recap it is. The time zone gives us the
               country, which is all we show: “Asia/Kolkata” is a dot in India,
-              wherever in India you are. We don’t look up your location or keep
-              your IP address. It is tied to a random number that lasts until
-              you close the tab, not to your account, and is deleted after a
-              week.
+              wherever in India you are. The globe never uses your IP address or
+              exact location. It is tied to a random number that lasts until you
+              close the tab, not to your account, and is deleted after a week.
             </p>
           </div>
         </Scrub>
@@ -139,8 +138,9 @@ export default function PolicyPage() {
             <p>
               Signing in adds up to three cookies: one keeps you signed in, one
               is a short-lived copy of it that makes pages faster, and one
-              protects the sign-in itself. Microsoft Clarity, described below,
-              sets its own cookies whether or not you sign in. There are no ads.
+              protects the sign-in itself. PostHog and Microsoft Clarity,
+              described below, set their own cookies whether or not you sign in.
+              There are no ads.
             </p>
           </div>
         </Scrub>
@@ -164,6 +164,17 @@ export default function PolicyPage() {
         <Scrub>
           <h2>Other companies</h2>
           <div>
+            <p>
+              We use PostHog to see which parts of the site people use and where
+              it breaks. It records the pages you open, including whose recap,
+              what you click, how far you scroll, errors, and a replay of the
+              visit with anything you type hidden, along with your browser,
+              device and approximate location, worked out from your IP address.
+              If you sign in, it also knows your GitHub id, username and name.
+              The data is kept in the United States and handled under the{" "}
+              <a href="https://posthog.com/privacy">PostHog privacy policy</a>.
+              If your browser asks not to be tracked, PostHog stays off.
+            </p>
             <p>
               We use Microsoft Clarity to see how the site is used and what to
               fix. It records visits: the pages you open, where you click,

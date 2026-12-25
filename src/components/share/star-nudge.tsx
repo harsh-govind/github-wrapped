@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 
 import { LogoMark } from "@/components/brand/logo";
 import { StarLink } from "@/components/share/star-link";
-import { CHEER_EVENT } from "@/constants";
+import { ANALYTICS_EVENTS, CHEER_EVENT } from "@/constants";
 import { getGuest, updateGuest } from "@/lib/guest/store";
+import { track } from "@/lib/analytics/client";
 
 export function StarNudge() {
   const [open, setOpen] = useState(false);
@@ -13,7 +14,10 @@ export function StarNudge() {
     let timer: ReturnType<typeof setTimeout>;
     const cheer = () => {
       if (getGuest().starAsked) return;
-      timer = setTimeout(() => setOpen(true), 1500);
+      timer = setTimeout(() => {
+        setOpen(true);
+        track(ANALYTICS_EVENTS.starNudgeShown);
+      }, 1500);
     };
     addEventListener(CHEER_EVENT, cheer);
     return () => {
@@ -35,7 +39,14 @@ export function StarNudge() {
       <span onClick={close}>
         <StarLink className="button">Star on GitHub</StarLink>
       </span>
-      <button type="button" aria-label="Not now" onClick={close}>
+      <button
+        type="button"
+        aria-label="Not now"
+        onClick={() => {
+          track(ANALYTICS_EVENTS.starNudgeDismissed);
+          close();
+        }}
+      >
         ✕
       </button>
     </aside>

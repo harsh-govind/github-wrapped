@@ -6,7 +6,8 @@ import { useGuest } from "@/hooks/use-guest";
 import { parseUsername } from "@/lib/github/username";
 import { updateGuest } from "@/lib/guest/store";
 import type { LookupProps } from "@/types";
-import { EXAMPLE_NAMES, YEAR } from "@/constants";
+import { ANALYTICS_EVENTS, EXAMPLE_NAMES, YEAR } from "@/constants";
+import { track } from "@/lib/analytics/client";
 
 export function Lookup({ autoFocus }: LookupProps) {
   const { me } = useGuest();
@@ -19,6 +20,10 @@ export function Lookup({ autoFocus }: LookupProps) {
         const value = new FormData(event.currentTarget).get("profile");
         const login = parseUsername(String(value ?? ""));
         if (login && !me) updateGuest({ me: login });
+        track(ANALYTICS_EVENTS.profileLookedUp, {
+          profile: login,
+          valid: Boolean(login),
+        });
       }}
     >
       <label className="field" htmlFor="profile">

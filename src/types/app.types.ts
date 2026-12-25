@@ -46,3 +46,9 @@ export type RecapPageProps = PageProps<"/[username]">;
 export type VersusPageProps = PageProps<"/compare/[a]/[b]">;
 
 export type LeaderboardPageProps = PageProps<"/leaderboard/[[...slug]]">;
+
+export type SignInButtonProps = {
+  className: string;
+  place: "header" | "profile";
+  children: ReactNode;
+};

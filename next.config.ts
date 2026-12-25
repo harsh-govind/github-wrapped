@@ -1,6 +1,11 @@
 import { networkInterfaces } from "node:os";
 import type { NextConfig } from "next";
 
+import {
+  POSTHOG_ASSETS_HOST,
+  POSTHOG_INGEST_HOST,
+  POSTHOG_PROXY_PATH,
+} from "./src/constants/analytics.constants";
 import { SECURITY_HEADERS } from "./src/constants/security.constants";
 
 const ownAddresses = Object.values(networkInterfaces())
@@ -13,6 +18,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  skipTrailingSlashRedirect: true,
   experimental: {
     turbopackScopeHoisting: false,
   },
@@ -21,6 +27,22 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
       { protocol: "https", hostname: "github.com", pathname: "/*.png" },
     ],
+  },
+  async rewrites() {
+    return [
+      {
+        source: `${POSTHOG_PROXY_PATH}/static/:path*`,
+        destination: `${POSTHOG_ASSETS_HOST}/static/:path*`,
+      },
+      {
+        source: `${POSTHOG_PROXY_PATH}/array/:path*`,
+        destination: `${POSTHOG_ASSETS_HOST}/array/:path*`,
+      },
+      {
+        source: `${POSTHOG_PROXY_PATH}/:path*`,
+        destination: `${POSTHOG_INGEST_HOST}/:path*`,
+      },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];

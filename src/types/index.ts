@@ -1,3 +1,4 @@
+export * from "./analytics.types";
 export * from "./app.types";
 export * from "./compare.types";
 export * from "./database.types";

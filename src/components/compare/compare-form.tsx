@@ -4,6 +4,9 @@ import { useActionState } from "react";
 import { compare } from "@/lib/compare/actions";
 import { useGuest } from "@/hooks/use-guest";
 import type { CompareFormProps } from "@/types";
+import { track } from "@/lib/analytics/client";
+import { ANALYTICS_EVENTS } from "@/constants";
+import { parseUsername } from "@/lib/github/username";
 
 export function CompareForm({ a = "", b = "" }: CompareFormProps) {
   const { me } = useGuest();
@@ -35,7 +38,17 @@ export function CompareForm({ a = "", b = "" }: CompareFormProps) {
     </label>
   );
   return (
-    <form action={action} className="compare-form">
+    <form
+      action={action}
+      className="compare-form"
+      onSubmit={(event) => {
+        const form = new FormData(event.currentTarget);
+        track(ANALYTICS_EVENTS.compareSubmitted, {
+          first: parseUsername(String(form.get("a") ?? "")),
+          second: parseUsername(String(form.get("b") ?? "")),
+        });
+      }}
+    >
       {field("a", "First GitHub username", "you", state?.a ?? known)}
       <span>vs</span>
       {field("b", "Second GitHub username", "a-friend", state?.b ?? b)}

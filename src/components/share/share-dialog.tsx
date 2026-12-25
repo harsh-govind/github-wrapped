@@ -7,6 +7,8 @@ import { cheer } from "@/lib/guest/cheer";
 import { trackEvent } from "@/lib/logging/client";
 import { canShareFiles, copyImage, postUrl } from "@/lib/share/image";
 import type { ShareDialogProps } from "@/types";
+import { track } from "@/lib/analytics/client";
+import { ANALYTICS_EVENTS } from "@/constants";
 
 export function ShareDialog({
   image,
@@ -32,11 +34,13 @@ export function ShareDialog({
     const node = dialog.current;
     if (node && !node.open) node.showModal();
     prepare();
+    track(ANALYTICS_EVENTS.shareOpened);
   }, []);
 
   async function shareFile() {
     try {
       await navigator.share({ files: [file!], text: `${post}\n${url}` });
+      track(ANALYTICS_EVENTS.cardShared, { way: "phone" });
       trackEvent("card_shared", "Phone share sheet");
       cheer();
       onClose();
@@ -47,6 +51,10 @@ export function ShareDialog({
     const copied = copyImage(getImage());
     window.open(postUrl(post, url), "_blank", "noopener");
     setState((await copied) ? "copied" : "manual");
+    track(ANALYTICS_EVENTS.cardShared, {
+      way: "x",
+      edited: post !== text,
+    });
     trackEvent("card_shared");
     cheer();
   }

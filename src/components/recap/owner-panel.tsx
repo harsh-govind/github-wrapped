@@ -1,5 +1,5 @@
+import { SignInButton } from "@/components/auth/sign-in-button";
 import { LeaveButton } from "@/components/auth/leave-button";
-import { GitHubMark } from "@/components/brand/github-mark";
 import { RefreshForm } from "@/components/recap/refresh-form";
 import { leave, signIn } from "@/lib/auth/actions";
 import { currentMember } from "@/lib/auth/session";
@@ -17,9 +17,9 @@ export async function OwnerPanel({ id, login }: OwnerPanelProps) {
         </p>
         <form action={signIn}>
           <input type="hidden" name="page" value={`/${login}`} />
-          <button className="button quiet">
-            <GitHubMark size={16} /> Sign in with GitHub
-          </button>
+          <SignInButton className="button quiet" place="profile">
+            Sign in with GitHub
+          </SignInButton>
         </form>
       </aside>
     );

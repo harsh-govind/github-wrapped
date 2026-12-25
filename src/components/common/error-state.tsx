@@ -6,9 +6,11 @@ import { useEffect } from "react";
 import { trackEvent } from "@/lib/logging/client";
 
 import type { ErrorStateProps } from "@/types";
+import { trackError } from "@/lib/analytics/client";
 
 export function ErrorState({ error, retry }: ErrorStateProps) {
   useEffect(() => {
+    trackError(error, { digest: error.digest, boundary: true });
     trackEvent("client_error", `${error.name}: ${error.message}`);
   }, [error]);
   return (

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ShareDialog } from "@/components/share/share-dialog";
 import {
+  ANALYTICS_EVENTS,
   APP_ORIGIN,
   CARD_SHAPES,
   CARD_THEMES,
@@ -16,6 +17,7 @@ import { cheer } from "@/lib/guest/cheer";
 import { trackEvent } from "@/lib/logging/client";
 import { copyImage } from "@/lib/share/image";
 import type { CardShape, ShareProps } from "@/types";
+import { track } from "@/lib/analytics/client";
 
 export function Share({
   card,
@@ -68,6 +70,7 @@ export function Share({
 
   async function copy() {
     const copied = await copyImage(getImage());
+    track(ANALYTICS_EVENTS.cardCopied, { shape, color, copied });
     setNote(
       copied
         ? "Image copied."
@@ -98,7 +101,10 @@ export function Share({
                   name="color"
                   aria-label={name}
                   checked={color === id}
-                  onChange={() => setColor(id)}
+                  onChange={() => {
+                    setColor(id);
+                    track(ANALYTICS_EVENTS.cardColorChanged, { color: id });
+                  }}
                 />
                 <span style={{ background: accent }} />
               </label>
@@ -112,7 +118,10 @@ export function Share({
                   type="radio"
                   name="shape"
                   checked={shape === option}
-                  onChange={() => setShape(option)}
+                  onChange={() => {
+                    setShape(option);
+                    track(ANALYTICS_EVENTS.cardShapeChanged, { shape: option });
+                  }}
                 />
                 <span>{option === "wide" ? "Wide" : "Tall"}</span>
               </label>
@@ -137,6 +146,7 @@ export function Share({
           href={src}
           download={filename}
           onClick={() => {
+            track(ANALYTICS_EVENTS.cardDownloaded, { shape, color });
             trackEvent("card_downloaded", `${shape}, ${color}`);
             cheer();
           }}

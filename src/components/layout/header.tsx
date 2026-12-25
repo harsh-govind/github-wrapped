@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { SignInButton } from "@/components/auth/sign-in-button";
 import { LeaveButton } from "@/components/auth/leave-button";
-import { GitHubMark } from "@/components/brand/github-mark";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/common/avatar";
 import { GuestLinks } from "@/components/guest/guest-links";
@@ -75,9 +75,9 @@ async function Account() {
     return (
       <>
         <form action={signIn}>
-          <button className="boxed">
-            <GitHubMark /> Sign in
-          </button>
+          <SignInButton className="boxed" place="header">
+            Sign in
+          </SignInButton>
         </form>
         <span className="phone-menu">
           <Menu label="Menu">{pages}</Menu>

@@ -16,6 +16,7 @@ export type LogKind =
 
 export type LogEvent = {
   kind: LogKind;
+  actorId?: number;
   login?: string;
   title?: string;
   detail?: string;

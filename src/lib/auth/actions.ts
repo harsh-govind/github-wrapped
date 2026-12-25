@@ -47,7 +47,7 @@ export async function leave() {
       prisma.developer.deleteMany({ where: { id } }),
       prisma.user.deleteMany({ where: { githubId: id } }),
     ]);
-    after(() => logEvent({ kind: "left", login }));
+    after(() => logEvent({ kind: "left", actorId: id, login }));
   }
   redirect("/");
 }

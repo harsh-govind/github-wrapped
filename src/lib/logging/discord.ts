@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   APP_HOST,
+  CLIENT_LOG_KINDS,
   LOG_BATCH_DELAY,
   LOG_BATCH_SIZE,
   LOG_ONCE_KINDS,
@@ -9,6 +10,7 @@ import {
   LOG_REPEAT_AFTER,
   LOG_STYLES,
 } from "@/constants";
+import { trackOnServer } from "@/lib/analytics/server";
 import { appEnv } from "@/lib/env";
 import { number } from "@/lib/utils/dates";
 import type { DiscordEmbed, LogEvent } from "@/types";
@@ -93,9 +95,9 @@ async function send(webhook: string) {
   }
 }
 
-export async function logEvent(event: LogEvent): Promise<void> {
+async function sendToDiscord(event: LogEvent) {
   const webhook = process.env.DISCORD_WEBHOOK_URL;
-  if (!webhook || isRepeat(event)) return;
+  if (!webhook) return;
   if (queue.length < LOG_QUEUE_LIMIT) queue.push(toEmbed(event));
   sending ??= send(webhook)
     .catch((error: Error) => {
@@ -105,4 +107,21 @@ export async function logEvent(event: LogEvent): Promise<void> {
       sending = null;
     });
   await sending;
+}
+
+async function sendToAnalytics(event: LogEvent) {
+  const { kind, actorId, login, title, detail, path, fields } = event;
+  if (kind === "error" || CLIENT_LOG_KINDS.has(kind)) return;
+  await trackOnServer(kind, actorId, {
+    ...fields,
+    login,
+    title,
+    detail,
+    path,
+  });
+}
+
+export async function logEvent(event: LogEvent): Promise<void> {
+  if (isRepeat(event)) return;
+  await Promise.all([sendToDiscord(event), sendToAnalytics(event)]);
 }

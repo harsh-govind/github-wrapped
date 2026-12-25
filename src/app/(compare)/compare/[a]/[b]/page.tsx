@@ -13,8 +13,14 @@ import { syncPast } from "@/lib/leaderboard/sync";
 import { rememberRecap } from "@/lib/recap/store";
 import { logEvent } from "@/lib/logging/discord";
 import { loadVersus } from "@/lib/compare/data";
-import { COMPARE_PROBLEMS, FIRST_DAY, YEAR } from "@/constants";
+import {
+  ANALYTICS_EVENTS,
+  COMPARE_PROBLEMS,
+  FIRST_DAY,
+  YEAR,
+} from "@/constants";
 import type { RoundRowProps, VersusPageProps, Year } from "@/types";
+import { TrackView } from "@/components/analytics/track-view";
 
 export async function generateMetadata({
   params,
@@ -84,6 +90,10 @@ export default async function VersusPage({ params }: VersusPageProps) {
 
   return (
     <main className="versus-page">
+      <TrackView
+        event={ANALYTICS_EVENTS.compareOpened}
+        properties={{ first: left, second: right, outcome }}
+      />
       <section className="scene versus-top">
         <h1>
           {left} <span>vs {right}.</span>

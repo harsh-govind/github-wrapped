@@ -11,6 +11,8 @@ import {
 import { number } from "@/lib/utils/dates";
 import { SceneExtra } from "@/components/film/scene-extra";
 import type { CountUpProps, RecapFilmProps } from "@/types";
+import { track } from "@/lib/analytics/client";
+import { ANALYTICS_EVENTS } from "@/constants";
 
 const YearStage = dynamic(() => import("@/components/film/year-stage"), {
   ssr: false,
@@ -34,6 +36,19 @@ export function RecapFilm({ scenes, offset, levels, counts }: RecapFilmProps) {
   const [index, setIndex] = useState(0);
   const [onScreen, setOnScreen] = useState(true);
   const scene = scenes[index];
+  const furthest = useRef(0);
+
+  useEffect(() => {
+    if (index <= furthest.current) return;
+    furthest.current = index;
+    const isLast = index === scenes.length - 1;
+    track(ANALYTICS_EVENTS.filmSceneReached, {
+      scene: scenes[index].id,
+      number: index + 1,
+      of: scenes.length,
+    });
+    if (isLast) track(ANALYTICS_EVENTS.filmFinished, { scenes: index + 1 });
+  }, [index, scenes]);
 
   useEffect(() => {
     let queued = 0;

@@ -28,7 +28,13 @@ import { syncPast } from "@/lib/leaderboard/sync";
 import { rememberRecap } from "@/lib/recap/store";
 import { findScenes, languageRows, top } from "@/lib/recap/scenes";
 import { loadYear } from "@/lib/recap/data";
-import { APP_HOST, BADGE_FAMILIES, FIRST_DAY, YEAR } from "@/constants";
+import {
+  ANALYTICS_EVENTS,
+  APP_HOST,
+  BADGE_FAMILIES,
+  FIRST_DAY,
+  YEAR,
+} from "@/constants";
 import type {
   BadgesProps,
   DetailsProps,
@@ -36,6 +42,7 @@ import type {
   RecapPageProps,
   Year,
 } from "@/types";
+import { TrackView } from "@/components/analytics/track-view";
 
 export async function generateMetadata({
   params,
@@ -114,6 +121,20 @@ export default async function RecapPage({ params }: RecapPageProps) {
     <main className="recap">
       <JsonLd data={recapSchema(profile, stats)} />
       <RememberVisit login={profile.login} />
+      <TrackView
+        event={ANALYTICS_EVENTS.recapOpened}
+        properties={{
+          profile: profile.login,
+          is_own: me?.id === profile.id,
+          is_saved: result.isSaved,
+          is_partial: partial,
+          contributions: stats.total,
+          active_days: stats.activeDays,
+          longest_streak: stats.streak?.days ?? 0,
+          badges: earned,
+          type: persona.name,
+        }}
+      />
       <h1 className="sr-only">
         {profile.login}’s {year} on GitHub
       </h1>
@@ -373,6 +394,10 @@ function Problem({ username, reason }: ProblemProps) {
   }[reason];
   return (
     <main>
+      <TrackView
+        event={ANALYTICS_EVENTS.recapProblem}
+        properties={{ reason, profile: username.slice(0, 39) }}
+      />
       <section className="scene hero">
         <h1>
           {start} <span>{end}</span>

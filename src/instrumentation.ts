@@ -7,6 +7,13 @@ export const onRequestError: Instrumentation.onRequestError = async (
 ) => {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const { logEvent } = await import("@/lib/logging/discord");
+  const { trackServerError } = await import("@/lib/analytics/server");
+  await trackServerError(error, {
+    path: request.path.split("?")[0],
+    method: request.method,
+    route: context.routePath,
+    route_type: context.routeType,
+  });
   const isError = error instanceof Error;
   await logEvent({
     kind: "error",

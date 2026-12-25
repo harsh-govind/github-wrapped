@@ -30,6 +30,7 @@ export async function joinLeaderboard({ id, login, name }: Person) {
   after(async () =>
     logEvent({
       kind: known?.joinedAt ? "signed_in" : "signed_up",
+      actorId: id,
       login,
       fields: {
         Name: name,

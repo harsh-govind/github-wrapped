@@ -4,7 +4,13 @@ import { useEffect, useRef } from "react";
 import { countryFlag } from "@/lib/live/country";
 import { landPoints } from "@/lib/live/land";
 import type { GlobeProps, Vector } from "@/types";
-import { GLOBE_RADIANS, GLOBE_SHADES, GLOBE_SPIN } from "@/constants";
+import {
+  ANALYTICS_EVENTS,
+  GLOBE_RADIANS,
+  GLOBE_SHADES,
+  GLOBE_SPIN,
+} from "@/constants";
+import { track } from "@/lib/analytics/client";
 
 const vector = (lat: number, lon: number): Vector => {
   const [a, b] = [lat * GLOBE_RADIANS, lon * GLOBE_RADIANS];
@@ -206,8 +212,11 @@ export function Globe({ places, you }: GlobeProps) {
       node.width = node.height = Math.round(size * scale);
       if (visible) draw(performance.now());
     });
+    let hasSpun = false;
     const down = (event: PointerEvent) => {
       held = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+      if (!hasSpun) track(ANALYTICS_EVENTS.globeSpun);
+      hasSpun = true;
       speed = 0;
       node.setPointerCapture(event.pointerId);
     };

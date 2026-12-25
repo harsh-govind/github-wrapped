@@ -18,11 +18,13 @@ import { makeSoundtrack } from "@/lib/video/soundtrack";
 import { VideoLoader } from "@/components/video/video-loader";
 import type { Playback, RenderJob, Shape, StudioProps } from "@/types";
 import {
+  ANALYTICS_EVENTS,
   FPS,
   PLAY_ANYWAY_AFTER,
   PREPARE_MARGIN,
   VIDEO_SHAPES,
 } from "@/constants";
+import { track } from "@/lib/analytics/client";
 
 export default function Studio({
   scenes,
@@ -87,6 +89,7 @@ export default function Studio({
   }, []);
 
   async function watch() {
+    track(ANALYTICS_EVENTS.videoPlayed, { shape });
     setPlayback("loading");
     await getSound().catch(() => {});
     setMounted(true);
@@ -104,6 +107,7 @@ export default function Studio({
   }, [mounted, playback, start]);
 
   function changeShape(next: Shape) {
+    track(ANALYTICS_EVENTS.videoShapeChanged, { shape: next });
     setShape(next);
     if (mounted) setPlayback("loading");
   }
@@ -111,6 +115,9 @@ export default function Studio({
   const watchedProps = { ...inputProps, onReady: start };
 
   async function make() {
+    const startedAt = performance.now();
+    const seconds = () => Math.round((performance.now() - startedAt) / 1000);
+    track(ANALYTICS_EVENTS.videoStarted, { shape });
     setPlayback("idle");
     setMounted(false);
     setJob({ state: "working", progress: 0 });
@@ -123,6 +130,7 @@ export default function Studio({
         videoBitrate: "high",
       });
       if (!check.canRender) {
+        track(ANALYTICS_EVENTS.videoFailed, { shape, reason: "unsupported" });
         setJob({
           state: "failed",
           message:
@@ -157,10 +165,19 @@ export default function Studio({
         type: "video/mp4",
       });
       setJob({ state: "done", url: URL.createObjectURL(file), file });
+      track(ANALYTICS_EVENTS.videoMade, { shape, seconds: seconds() });
       trackEvent("video_made", shape);
       cheer();
     } catch (error) {
-      if (controller.signal.aborted) return setJob({ state: "idle" });
+      if (controller.signal.aborted) {
+        track(ANALYTICS_EVENTS.videoCancelled, { shape, seconds: seconds() });
+        return setJob({ state: "idle" });
+      }
+      track(ANALYTICS_EVENTS.videoFailed, {
+        shape,
+        reason: error instanceof Error ? error.message : "unknown",
+        seconds: seconds(),
+      });
       console.error(error);
       setJob({
         state: "failed",
@@ -171,6 +188,7 @@ export default function Studio({
   }
 
   async function share(file: File) {
+    track(ANALYTICS_EVENTS.videoShared, { shape });
     trackEvent("video_shared", shape);
     if (
       matchMedia("(pointer: coarse)").matches &&

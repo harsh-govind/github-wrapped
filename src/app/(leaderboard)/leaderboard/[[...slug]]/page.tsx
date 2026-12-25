@@ -28,6 +28,7 @@ import {
   syncPast,
 } from "@/lib/leaderboard/sync";
 import {
+  ANALYTICS_EVENTS,
   HISTORY_TITLES,
   PERIOD_LABELS,
   PERIODS,
@@ -43,6 +44,7 @@ import type {
   PlaceProps,
   RankingProps,
 } from "@/types";
+import { TrackView } from "@/components/analytics/track-view";
 
 export async function generateMetadata({
   params,
@@ -249,6 +251,16 @@ async function Board({ params, searchParams }: LeaderboardPageProps) {
         </div>
       </header>
 
+      <TrackView
+        event={ANALYTICS_EVENTS.leaderboardOpened}
+        properties={{
+          period,
+          date,
+          year,
+          page: board.page,
+          people: board.total,
+        }}
+      />
       <JsonLd data={boardSchema(year, board.items)} />
       <section className="scene ranks">
         {!me && <GuestPlace period={period} date={date} />}

@@ -14,6 +14,7 @@ import {
   SEO_KEYWORDS,
   SEO_TITLE,
 } from "@/constants";
+import { AnalyticsSession } from "@/components/analytics/analytics-session";
 
 const mono = localFont({
   variable: "--font-mono",
@@ -98,6 +99,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Footer />
         <StarNudge />
         <Clarity />
+        <Suspense>
+          <AnalyticsSession />
+        </Suspense>
       </body>
     </html>
   );

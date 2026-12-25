@@ -17,7 +17,7 @@ export const SEO_KEYWORDS = [
   "GitHub leaderboard",
 ];
 
-export const CRAWL_DISALLOWED = ["/api/", "/auth/"];
+export const CRAWL_DISALLOWED = ["/api/", "/auth/", "/ingest/"];
 
 export const SITEMAP_RECAPS = 2_000;
 

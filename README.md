@@ -120,6 +120,8 @@ release that adds a migration. The live site's GitHub OAuth app
 needs the callback `https://<your domain>/auth/callback/github`.
 
 If you run your own copy, change `APP_HOST`, the name and the policy page: they describe this site.
+PostHog and Microsoft Clarity only run on the live address. Put your own keys in
+`src/constants/analytics.constants.ts`, or remove them.
 
 ## Licences
 

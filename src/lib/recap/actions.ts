@@ -44,6 +44,6 @@ export async function refreshMine(): Promise<RefreshState> {
     };
   }
   revalidatePath(`/${me.login}`);
-  after(() => logEvent({ kind: "refreshed", login: me.login }));
+  after(() => logEvent({ kind: "refreshed", actorId: me.id, login: me.login }));
   return { message: "Updated just now.", isError: false };
 }
