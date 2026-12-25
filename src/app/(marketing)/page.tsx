@@ -25,28 +25,29 @@ export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main>
       <JsonLd data={homeSchema()} />
-      <section className="scene hero split">
-        <div>
-          <h1>
-            Your {YEAR} <span>on GitHub.</span>
-          </h1>
-          <p className="lead">
-            Type a username. Get a short film, a video and a card to share.
-          </p>
-          <Lookup />
-          <RecentLookups />
-          <Suspense>
-            <Notice searchParams={searchParams} />
+      <div className="opening">
+        <section className="scene hero split">
+          <div>
+            <h1>
+              Your {YEAR} <span>on GitHub.</span>
+            </h1>
+            <p className="lead">
+              Type a username. Get a short film, a video and a card to share.
+            </p>
+            <Lookup />
+            <RecentLookups />
+            <Suspense>
+              <Notice searchParams={searchParams} />
+            </Suspense>
+          </div>
+          <Suspense fallback={<div className="winners-space" />}>
+            <Podium />
           </Suspense>
-        </div>
-        <Suspense fallback={<div className="winners-space" />}>
-          <Podium />
+        </section>
+        <Suspense fallback={<div className="wall" />}>
+          <Wall />
         </Suspense>
-      </section>
-
-      <Suspense fallback={<div className="wall" />}>
-        <Wall />
-      </Suspense>
+      </div>
 
       <Scrub className="gather" pinned>
         <div className="scene pin">

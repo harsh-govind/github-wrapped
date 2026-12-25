@@ -1992,7 +1992,7 @@ a.cell:not([aria-current]):hover {
   .race-months span:nth-child(even) {
     display: none;
   }
-  .live p span,
+  .live p > span:not(.flag),
   .wide-only {
     display: none;
   }
@@ -2651,5 +2651,30 @@ a.cell:not([aria-current]):hover {
   .share-actions > .button:first-child {
     width: 100%;
     min-height: 46px;
+  }
+}
+
+.opening {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - 52px - var(--strip));
+  padding-bottom: 28px;
+}
+.opening .hero {
+  flex: 1;
+  min-height: 0;
+}
+.opening .wall {
+  flex: none;
+}
+.opening + .gather {
+  margin-top: 40px;
+}
+@media (min-width: 701px) and (max-height: 740px) {
+  .opening .wall {
+    min-height: 0;
+  }
+  .opening .lane:nth-child(2) {
+    display: none;
   }
 }
