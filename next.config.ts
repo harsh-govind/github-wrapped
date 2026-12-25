@@ -6,6 +6,7 @@ import {
   POSTHOG_INGEST_HOST,
   POSTHOG_PROXY_PATH,
 } from "./src/constants/analytics.constants";
+import { APP_HOST, APP_ORIGIN } from "./src/constants/app.constants";
 import { SECURITY_HEADERS } from "./src/constants/security.constants";
 
 const ownAddresses = Object.values(networkInterfaces())
@@ -27,6 +28,19 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
       { protocol: "https", hostname: "github.com", pathname: "/*.png" },
     ],
+  },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [
+          { type: "host", value: APP_HOST },
+          { type: "header", key: "x-forwarded-proto", value: "http" },
+        ],
+        destination: `${APP_ORIGIN}/:path*`,
+        permanent: true,
+      },
+    ];
   },
   async rewrites() {
     return [
