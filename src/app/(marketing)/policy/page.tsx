@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "Policy",
   alternates: { canonical: "/policy" },
   description:
-    "GitHub Recap is an independent project, not affiliated with GitHub. What it reads, what it keeps and how to delete it.",
+    "GitHub Wrapped is an independent project, not affiliated with GitHub. What it reads, what it keeps and how to delete it.",
 };
 
 export default function PolicyPage() {
@@ -25,7 +25,7 @@ export default function PolicyPage() {
           <h2>Who made this</h2>
           <div>
             <p>
-              GitHub Recap is an independent project. It is not something from
+              GitHub Wrapped is an independent project. It is not something from
               GitHub. It isn’t made, sponsored, endorsed or approved by GitHub,
               Inc. or Microsoft, and it has no affiliation with either.
             </p>

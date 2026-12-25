@@ -1,4 +1,4 @@
-export const APP_NAME = "GitHub Recap";
+export const APP_NAME = "GitHub Wrapped";
 
 export const APP_HOST = "githubwrapped.devs.dev";
 

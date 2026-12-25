@@ -2,7 +2,7 @@
   <img src="public/icons/icon.svg" width="72" alt="" />
 </p>
 
-<h1 align="center">GitHub Recap</h1>
+<h1 align="center">GitHub Wrapped</h1>
 
 <p align="center">
   Your year on GitHub as a short film, a video with sound and a card to share.

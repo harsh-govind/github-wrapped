@@ -6,4 +6,4 @@ export const EMPTY_GUEST: Guest = { me: null, recent: [], starAsked: false };
 
 export const RECENT_LIMIT = 6;
 
-export const CHEER_EVENT = "github-recap:cheer";
+export const CHEER_EVENT = "github-wrapped:cheer";

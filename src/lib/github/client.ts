@@ -31,7 +31,7 @@ export async function api<T>(
     headers: {
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "github-recap",
+      "User-Agent": "github-wrapped",
       ...(auth ? { Authorization: auth } : {}),
     },
     signal: AbortSignal.timeout(15_000),
@@ -113,7 +113,7 @@ export async function graph<T>(
     headers: {
       Authorization: `Bearer ${GITHUB_TOKEN}`,
       "Content-Type": "application/json",
-      "User-Agent": "github-recap",
+      "User-Agent": "github-wrapped",
     },
     body: JSON.stringify({ query, variables }),
     signal: AbortSignal.timeout(15_000),

@@ -5,11 +5,12 @@ export const SEO_TITLE = `${APP_NAME} ${YEAR}: your year on GitHub as a film`;
 export const SEO_DESCRIPTION = `Type a GitHub username and watch its ${YEAR} as a short film. Free video with sound, share card, badges, head-to-head comparisons and a leaderboard. No sign-in needed.`;
 
 export const SEO_KEYWORDS = [
+  "GitHub wrapped",
+  `GitHub wrapped ${YEAR}`,
   "GitHub recap",
   `GitHub recap ${YEAR}`,
   "GitHub year in review",
   "GitHub year in code",
-  "GitHub wrapped",
   "GitHub contributions",
   "GitHub stats card",
   "GitHub streak",

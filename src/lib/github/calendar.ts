@@ -8,7 +8,7 @@ export async function fetchCalendar(
   const response = await fetch(
     `https://github.com/users/${login}/contributions?from=${year}-01-01&to=${year}-12-31`,
     {
-      headers: { "User-Agent": "github-recap" },
+      headers: { "User-Agent": "github-wrapped" },
       signal: AbortSignal.timeout(15_000),
     },
   );

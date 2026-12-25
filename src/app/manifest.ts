@@ -5,7 +5,7 @@ import { APP_NAME, SEO_DESCRIPTION } from "@/constants";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_NAME,
-    short_name: "Recap",
+    short_name: "Wrapped",
     description: SEO_DESCRIPTION,
     id: "/",
     start_url: "/",

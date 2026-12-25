@@ -10,6 +10,7 @@ import { Menu } from "@/components/layout/menu";
 import { ShareLink } from "@/components/share/share-link";
 import { StarCount } from "@/components/share/star-count";
 import { StarLink } from "@/components/share/star-link";
+import { APP_NAME } from "@/constants";
 import { leave, signIn, signOut } from "@/lib/auth/actions";
 import { currentMember } from "@/lib/auth/session";
 
@@ -17,7 +18,7 @@ export function Header() {
   return (
     <header className="header">
       <div>
-        <Link href="/" className="wordmark" aria-label="GitHub Recap, home">
+        <Link href="/" className="wordmark" aria-label={`${APP_NAME}, home`}>
           <Logo />
         </Link>
         <nav aria-label="Main">
