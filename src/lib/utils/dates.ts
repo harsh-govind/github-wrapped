@@ -31,6 +31,14 @@ export const fullDate = formatter({
 export const shortMonth = formatter({ month: "short" });
 export const longMonth = formatter({ month: "long" });
 
+const minute = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  hourCycle: "h23",
+  timeZone: "UTC",
+});
+export const utcTime = (date: Date) => `${minute.format(date)} UTC`;
+
 export const number = (n: number) => n.toLocaleString("en-US");
 export const plural = (n: number, one: string, many = `${one}s`) =>
   `${number(n)} ${n === 1 ? one : many}`;

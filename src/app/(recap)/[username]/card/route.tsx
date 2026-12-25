@@ -6,6 +6,7 @@ import {
   longDate,
   number,
   plural,
+  utcTime,
   weekday,
 } from "@/lib/utils/dates";
 import { loadYear } from "@/lib/recap/data";
@@ -131,16 +132,29 @@ export async function GET(
       <div
         style={{
           display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-end",
           alignSelf: "flex-start",
           marginLeft: "auto",
           fontFamily: "Commit Mono",
-          fontSize: 25,
         }}
       >
-        <span>{APP_HOST.split(".")[0]}</span>
-        <span style={{ color: accent }}>
-          {APP_HOST.slice(APP_HOST.indexOf("."))}
-        </span>
+        <div style={{ display: "flex", fontSize: 25 }}>
+          <span>{APP_HOST.split(".")[0]}</span>
+          <span style={{ color: accent }}>
+            {APP_HOST.slice(APP_HOST.indexOf("."))}
+          </span>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            marginTop: 10,
+            fontSize: 19,
+            color: CARD_DIM,
+          }}
+        >
+          {utcTime(result.loadedAt)}
+        </div>
       </div>
     </div>
   );

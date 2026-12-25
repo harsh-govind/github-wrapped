@@ -50,7 +50,7 @@ export type Year = {
 };
 
 export type YearResult =
-  | { ok: true; data: Year; isSaved: boolean }
+  | { ok: true; data: Year; isSaved: boolean; loadedAt: Date }
   | { ok: false; reason: "missing" | "organization" | "limited" | "failed" };
 
 export type RecapParts = Pick<

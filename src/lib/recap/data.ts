@@ -10,7 +10,7 @@ import {
 } from "@/lib/github/data";
 import { findMilestones, summarize } from "@/lib/recap/milestones";
 import { isUsername } from "@/lib/github/username";
-import type { Profile, RecapParts, YearResult } from "@/types";
+import type { Profile, RecapParts, SavedRecap, YearResult } from "@/types";
 import {
   RECAP_FRESH_FOR,
   RECAP_RETRY_AFTER,
@@ -19,12 +19,17 @@ import {
 } from "@/constants";
 import { readRecap, rememberRecap } from "@/lib/recap/store";
 
-function toResult(parts: RecapParts, isSaved: boolean): YearResult {
+function toResult(
+  parts: RecapParts,
+  isSaved: boolean,
+  loadedAt: Date,
+): YearResult {
   const { profile, days } = parts;
   const login = profile.login.toLowerCase();
   return {
     ok: true,
     isSaved,
+    loadedAt,
     data: {
       ...parts,
       year: YEAR,
@@ -36,8 +41,9 @@ function toResult(parts: RecapParts, isSaved: boolean): YearResult {
 
 async function fetchYear(
   username: string,
-  saved: RecapParts | null,
+  savedRecap: SavedRecap | null,
 ): Promise<YearResult> {
+  const saved = savedRecap?.parts ?? null;
   const login = username.toLowerCase();
   const details = Promise.all([getRepos(login), getActivity(login, YEAR)]);
   const [profile, calendar] = await Promise.all([
@@ -50,7 +56,11 @@ async function fetchYear(
   if (!profile.ok && profile.reason === "missing") {
     return { ok: false, reason: "missing" };
   }
-  if (!calendar.ok) return saved ? toResult(saved, true) : calendar;
+  if (!calendar.ok) {
+    return savedRecap
+      ? toResult(savedRecap.parts, true, savedRecap.savedAt)
+      : calendar;
+  }
 
   const [repos, activity] = await details;
   const pulls = activity.ok ? activity.data.pulls : null;
@@ -82,6 +92,7 @@ async function fetchYear(
       commits: commits.ok ? commits.data : (saved?.commits ?? null),
     },
     false,
+    new Date(),
   );
 }
 
@@ -95,20 +106,20 @@ export const loadYear = cache(async (username: string): Promise<YearResult> => {
   const { repos, pulls, commits } = saved.parts;
   const isPartial = !repos || !pulls || !commits;
   if (age > (isPartial ? RECAP_RETRY_AFTER : RECAP_USABLE_FOR)) {
-    return fetchYear(username, saved.parts);
+    return fetchYear(username, saved);
   }
   if (age > RECAP_FRESH_FOR) {
     after(async () => {
-      const fresh = await fetchYear(username, saved.parts);
+      const fresh = await fetchYear(username, saved);
       if (fresh.ok && !fresh.isSaved) await rememberRecap(fresh.data);
     });
   }
-  return toResult(saved.parts, true);
+  return toResult(saved.parts, true, saved.savedAt);
 });
 
 export async function refreshYear(username: string): Promise<YearResult> {
   const saved = await readRecap(username);
-  const fresh = await fetchYear(username, saved?.parts ?? null);
+  const fresh = await fetchYear(username, saved);
   if (fresh.ok && !fresh.isSaved) await rememberRecap(fresh.data, true);
   return fresh;
 }
