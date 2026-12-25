@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Suspense } from "react";
+import { Clarity } from "@/components/analytics/clarity";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { LiveStrip } from "@/components/live/live-strip";
@@ -96,6 +97,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <Footer />
         <StarNudge />
+        <Clarity />
       </body>
     </html>
   );

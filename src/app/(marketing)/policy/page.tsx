@@ -139,7 +139,8 @@ export default function PolicyPage() {
             <p>
               Signing in adds up to three cookies: one keeps you signed in, one
               is a short-lived copy of it that makes pages faster, and one
-              protects the sign-in itself. There are no ads and no analytics.
+              protects the sign-in itself. Microsoft Clarity, described below,
+              sets its own cookies whether or not you sign in. There are no ads.
             </p>
           </div>
         </Scrub>
@@ -163,6 +164,18 @@ export default function PolicyPage() {
         <Scrub>
           <h2>Other companies</h2>
           <div>
+            <p>
+              We use Microsoft Clarity to see how the site is used and what to
+              fix. It records visits: the pages you open, where you click,
+              scroll and move the pointer, and what the page showed, along with
+              details such as your browser, device and approximate location. It
+              uses cookies to recognize your browser, and the data goes to
+              Microsoft, which handles it under the{" "}
+              <a href="https://privacy.microsoft.com/privacystatement">
+                Microsoft Privacy Statement
+              </a>
+              .
+            </p>
             <p>
               Videos are made in your own browser and never uploaded to us. The
               tool that makes them, Remotion, is told each time one is made: it
