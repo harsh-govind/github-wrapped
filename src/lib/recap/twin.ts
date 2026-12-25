@@ -23,11 +23,12 @@ async function readRhythms(): Promise<Rhythm[]> {
     select: { id: true, login: true },
   });
   const rows = await prisma.$queryRawUnsafe<
-    { developerId: number; month: string; day: string; count: number }[]
+    { developerId: number; month: string; weekday: number; count: number }[]
   >(
-    `select developerId, substr(day, 6, 2) as month, strftime('%w', day) as day, sum(count) as count
-     from contribution where day between ?1 and ?2
-     group by developerId, month, strftime('%w', day)`,
+    `select "developerId", substr(day, 6, 2) as month,
+            extract(isodow from day::date)::int as weekday, sum(count) as count
+     from contribution where day between $1 and $2
+     group by 1, 2, 3`,
     FIRST_DAY,
     LAST_DAY,
   );
@@ -49,7 +50,7 @@ async function readRhythms(): Promise<Rhythm[]> {
     const count = Number(row.count);
     rhythm.total += count;
     rhythm.months[Number(row.month) - 1] += count;
-    rhythm.weekdays[(Number(row.day) + 6) % 7] += count;
+    rhythm.weekdays[row.weekday - 1] += count;
   }
   return [...rhythms.values()].filter(({ total }) => total > 0);
 }

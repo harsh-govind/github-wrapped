@@ -1,12 +1,10 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
+import { startLocalDatabase } from "@/lib/db/local-database";
 import { migrate } from "@/lib/db/migrate";
 
 export async function prepareTestDatabase() {
-  const url = `file:${join(mkdtempSync(join(tmpdir(), "recap-")), "test.db")}`;
+  const { url, stop } = await startLocalDatabase();
   process.env.DATABASE_URL = url;
   delete process.env.DISCORD_WEBHOOK_URL;
   await migrate(url);
+  return stop;
 }

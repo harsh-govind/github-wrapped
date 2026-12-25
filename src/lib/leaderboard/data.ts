@@ -52,7 +52,7 @@ export async function ranking(
   const finished = lastFinishedDay();
   const list = (at: number) =>
     query(
-      `${RANKED_SQL} order by ranked.place, d.joinedAt is null, d.joinedAt, d.id limit ?4 offset ?5`,
+      `${RANKED_SQL} order by ranked.place, d."joinedAt" is null, d."joinedAt", d.id limit $4 offset $5`,
       from,
       to,
       finished,
@@ -69,7 +69,7 @@ export async function ranking(
   let mine = items.find((row) => row.id === me) ?? null;
   if (me !== undefined && !mine) {
     const found = await query(
-      `${RANKED_SQL} where d.id = ?4`,
+      `${RANKED_SQL} where d.id = $4`,
       from,
       to,
       finished,

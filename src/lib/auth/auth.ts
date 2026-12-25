@@ -30,7 +30,7 @@ function createAuth() {
     appName: APP_NAME,
     baseURL: AUTH_URL,
     basePath: AUTH_BASE_PATH,
-    database: prismaAdapter(prisma, { provider: "sqlite" }),
+    database: prismaAdapter(prisma, { provider: "postgresql" }),
     user: {
       additionalFields: {
         githubId: { type: "number", required: true },

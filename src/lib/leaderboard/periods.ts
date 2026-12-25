@@ -67,6 +67,6 @@ export function periodTitle(period: Period, date: string): string {
 
 export const bucket: Record<Exclude<Period, "year">, string> = {
   day: "day",
-  week: `max(date(day, 'weekday 0', '-6 days'), substr(day, 1, 4) || '-01-01')`,
+  week: `greatest(to_char(date_trunc('week', day::date), 'YYYY-MM-DD'), substr(day, 1, 4) || '-01-01')`,
   month: "substr(day, 1, 7) || '-01'",
 };

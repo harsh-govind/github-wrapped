@@ -1,24 +1,18 @@
 import "server-only";
 
-import { PrismaLibSql } from "@prisma/adapter-libsql";
+import { PrismaPg } from "@prisma/adapter-pg";
 
-import { LOCAL_DATABASE_URL } from "@/constants";
+import { DEFAULT_POOL_SIZE } from "@/constants";
 
 import { PrismaClient } from "../../../prisma/generated/client";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 function createPrismaClient() {
-  const url = process.env.DATABASE_URL || LOCAL_DATABASE_URL;
-  if (process.env.VERCEL && url.startsWith("file:")) {
-    throw new Error(
-      "Set DATABASE_URL to a hosted libSQL database. This host has no lasting disk.",
-    );
-  }
-  const adapter = new PrismaLibSql(
-    { url, authToken: process.env.DATABASE_AUTH_TOKEN || undefined },
-    { timestampFormat: "unixepoch-ms" },
-  );
+  const adapter = new PrismaPg({
+    connectionString: process.env.DATABASE_URL,
+    max: Number(process.env.DATABASE_POOL_SIZE) || DEFAULT_POOL_SIZE,
+  });
   return new PrismaClient({ adapter });
 }
 

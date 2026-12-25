@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 model User {
@@ -15,8 +15,8 @@ model User {
   image         String?
   login         String
   githubId      Int       @unique
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @default(now()) @updatedAt
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
   sessions      Session[]
   accounts      Account[]
 
@@ -26,13 +26,13 @@ model User {
 model Session {
   id        String   @id
   token     String   @unique
-  expiresAt DateTime
+  expiresAt DateTime @db.Timestamptz(3)
   ipAddress String?
   userAgent String?
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@index([userId])
   @@map("session")
@@ -47,12 +47,12 @@ model Account {
   accessToken           String?
   refreshToken          String?
   idToken               String?
-  accessTokenExpiresAt  DateTime?
-  refreshTokenExpiresAt DateTime?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
   scope                 String?
   password              String?
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @default(now()) @updatedAt
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@unique([providerId, accountId])
   @@index([userId])
@@ -63,9 +63,9 @@ model Verification {
   id         String   @id
   identifier String
   value      String
-  expiresAt  DateTime
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @default(now()) @updatedAt
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@index([identifier])
   @@map("verification")
@@ -76,14 +76,14 @@ model Developer {
   login          String
   loginKey       String
   name           String
-  joinedAt       DateTime?
-  calendarReadAt DateTime?
+  joinedAt       DateTime?      @db.Timestamptz(3)
+  calendarReadAt DateTime?      @db.Timestamptz(3)
   commitScope    String?
-  commitScopeAt  DateTime?
-  commitsReadAt  DateTime?
+  commitScopeAt  DateTime?      @db.Timestamptz(3)
+  commitsReadAt  DateTime?      @db.Timestamptz(3)
   commitsFrom    String?
-  claimedAt      DateTime?
-  createdAt      DateTime       @default(now())
+  claimedAt      DateTime?      @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
   contributions  Contribution[]
   commits        Commit[]
   pastYears      PastYear[]
@@ -130,7 +130,7 @@ model PastYear {
 
 model HiddenDeveloper {
   id        Int      @id
-  createdAt DateTime @default(now())
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@map("hidden_developer")
 }
@@ -138,7 +138,7 @@ model HiddenDeveloper {
 model Visit {
   id         String   @id
   zone       String
-  seenAt     DateTime
+  seenAt     DateTime @db.Timestamptz(3)
   isWatching Boolean  @default(false)
 
   @@index([seenAt])

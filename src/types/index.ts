@@ -1,5 +1,6 @@
 export * from "./app.types";
 export * from "./compare.types";
+export * from "./database.types";
 export * from "./film.types";
 export * from "./github.types";
 export * from "./guest.types";

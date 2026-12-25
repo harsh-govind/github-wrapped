@@ -1,38 +1,43 @@
-import { mkdir, readdir, readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { createClient } from "@libsql/client";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { Client } from "pg";
 
 import { MIGRATIONS_PATH } from "@/constants";
 
-export async function migrate(url: string, authToken?: string) {
-  if (url.startsWith("file:")) {
-    await mkdir(dirname(url.slice("file:".length)), { recursive: true });
-  }
-  const client = createClient({ url, authToken });
+export async function migrate(connectionString: string): Promise<string[]> {
+  const client = new Client({ connectionString });
+  await client.connect();
   try {
-    if (url.startsWith("file:")) {
-      await client.execute("pragma journal_mode = wal");
-    }
-    await client.execute(
-      "create table if not exists _migration (name text primary key, appliedAt integer not null)",
+    await client.query(
+      `create table if not exists "_migration" (name text primary key, "appliedAt" timestamptz not null default now())`,
     );
-    const { rows } = await client.execute("select name from _migration");
-    const applied = new Set(rows.map((row) => String(row.name)));
-    const folders = (await readdir(MIGRATIONS_PATH, { withFileTypes: true }))
+    const { rows } = await client.query<{ name: string }>(
+      `select name from "_migration"`,
+    );
+    const applied = new Set(rows.map(({ name }) => name));
+    const waiting = (await readdir(MIGRATIONS_PATH, { withFileTypes: true }))
       .filter((entry) => entry.isDirectory() && !applied.has(entry.name))
-      .map((entry) => entry.name)
+      .map(({ name }) => name)
       .sort();
-    for (const name of folders) {
+    for (const name of waiting) {
       const sql = await readFile(
         join(MIGRATIONS_PATH, name, "migration.sql"),
         "utf8",
       );
-      await client.executeMultiple(
-        `begin;\n${sql}\ninsert into _migration values ('${name}', ${Date.now()});\ncommit;`,
-      );
+      await client.query("begin");
+      try {
+        await client.query(sql);
+        await client.query(`insert into "_migration" (name) values ($1)`, [
+          name,
+        ]);
+        await client.query("commit");
+      } catch (error) {
+        await client.query("rollback");
+        throw error;
+      }
     }
-    return folders;
+    return waiting;
   } finally {
-    client.close();
+    await client.end();
   }
 }

@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
-import { before, test } from "node:test";
+import { after, before, test } from "node:test";
 
 import { prepareTestDatabase } from "@/lib/db/test-database";
 
-await prepareTestDatabase();
+const stopDatabase = await prepareTestDatabase();
 const { prisma } = await import("@/lib/db/prisma");
+after(async () => {
+  await prisma.$disconnect();
+  await stopDatabase();
+});
 const { checkIn, readLive } = await import("@/lib/live/data");
 const { landPoints } = await import("@/lib/live/land");
 

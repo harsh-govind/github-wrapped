@@ -1,72 +1,82 @@
+-- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "public";
+
 -- CreateTable
 CREATE TABLE "user" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "email" TEXT NOT NULL,
     "emailVerified" BOOLEAN NOT NULL DEFAULT false,
     "image" TEXT,
     "login" TEXT NOT NULL,
     "githubId" INTEGER NOT NULL,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "user_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "session" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "token" TEXT NOT NULL,
-    "expiresAt" DATETIME NOT NULL,
+    "expiresAt" TIMESTAMPTZ(3) NOT NULL,
     "ipAddress" TEXT,
     "userAgent" TEXT,
     "userId" TEXT NOT NULL,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "session_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "account" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "accountId" TEXT NOT NULL,
     "providerId" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "accessToken" TEXT,
     "refreshToken" TEXT,
     "idToken" TEXT,
-    "accessTokenExpiresAt" DATETIME,
-    "refreshTokenExpiresAt" DATETIME,
+    "accessTokenExpiresAt" TIMESTAMPTZ(3),
+    "refreshTokenExpiresAt" TIMESTAMPTZ(3),
     "scope" TEXT,
     "password" TEXT,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "account_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "account_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "verification" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "identifier" TEXT NOT NULL,
     "value" TEXT NOT NULL,
-    "expiresAt" DATETIME NOT NULL,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    "expiresAt" TIMESTAMPTZ(3) NOT NULL,
+    "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "verification_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "developer" (
-    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "id" INTEGER NOT NULL,
     "login" TEXT NOT NULL,
     "loginKey" TEXT NOT NULL,
     "name" TEXT NOT NULL,
-    "joinedAt" DATETIME,
-    "calendarReadAt" DATETIME,
-    "viewedAt" DATETIME,
+    "joinedAt" TIMESTAMPTZ(3),
+    "calendarReadAt" TIMESTAMPTZ(3),
     "commitScope" TEXT,
-    "commitScopeAt" DATETIME,
-    "commitsReadAt" DATETIME,
+    "commitScopeAt" TIMESTAMPTZ(3),
+    "commitsReadAt" TIMESTAMPTZ(3),
     "commitsFrom" TEXT,
-    "claimedAt" DATETIME,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    "claimedAt" TIMESTAMPTZ(3),
+    "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "developer_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -75,8 +85,7 @@ CREATE TABLE "contribution" (
     "day" TEXT NOT NULL,
     "count" INTEGER NOT NULL,
 
-    PRIMARY KEY ("day", "developerId"),
-    CONSTRAINT "contribution_developerId_fkey" FOREIGN KEY ("developerId") REFERENCES "developer" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    CONSTRAINT "contribution_pkey" PRIMARY KEY ("day","developerId")
 );
 
 -- CreateTable
@@ -89,8 +98,7 @@ CREATE TABLE "commit" (
     "message" TEXT NOT NULL,
     "url" TEXT NOT NULL,
 
-    PRIMARY KEY ("developerId", "sha"),
-    CONSTRAINT "commit_developerId_fkey" FOREIGN KEY ("developerId") REFERENCES "developer" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    CONSTRAINT "commit_pkey" PRIMARY KEY ("developerId","sha")
 );
 
 -- CreateTable
@@ -98,22 +106,25 @@ CREATE TABLE "past_year" (
     "developerId" INTEGER NOT NULL,
     "year" INTEGER NOT NULL,
 
-    PRIMARY KEY ("developerId", "year"),
-    CONSTRAINT "past_year_developerId_fkey" FOREIGN KEY ("developerId") REFERENCES "developer" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    CONSTRAINT "past_year_pkey" PRIMARY KEY ("developerId","year")
 );
 
 -- CreateTable
 CREATE TABLE "hidden_developer" (
-    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    "id" INTEGER NOT NULL,
+    "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "hidden_developer_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "visit" (
-    "id" TEXT NOT NULL PRIMARY KEY,
+    "id" TEXT NOT NULL,
     "zone" TEXT NOT NULL,
-    "seenAt" DATETIME NOT NULL,
-    "watchingId" INTEGER
+    "seenAt" TIMESTAMPTZ(3) NOT NULL,
+    "isWatching" BOOLEAN NOT NULL DEFAULT false,
+
+    CONSTRAINT "visit_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -141,9 +152,6 @@ CREATE INDEX "verification_identifier_idx" ON "verification"("identifier");
 CREATE INDEX "developer_loginKey_idx" ON "developer"("loginKey");
 
 -- CreateIndex
-CREATE INDEX "developer_viewedAt_idx" ON "developer"("viewedAt");
-
--- CreateIndex
 CREATE INDEX "developer_calendarReadAt_idx" ON "developer"("calendarReadAt");
 
 -- CreateIndex
@@ -154,4 +162,19 @@ CREATE INDEX "commit_day_developerId_idx" ON "commit"("day", "developerId");
 
 -- CreateIndex
 CREATE INDEX "visit_seenAt_idx" ON "visit"("seenAt");
+
+-- AddForeignKey
+ALTER TABLE "session" ADD CONSTRAINT "session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "account" ADD CONSTRAINT "account_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "contribution" ADD CONSTRAINT "contribution_developerId_fkey" FOREIGN KEY ("developerId") REFERENCES "developer"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "commit" ADD CONSTRAINT "commit_developerId_fkey" FOREIGN KEY ("developerId") REFERENCES "developer"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "past_year" ADD CONSTRAINT "past_year_developerId_fkey" FOREIGN KEY ("developerId") REFERENCES "developer"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

@@ -47,31 +47,32 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Open http://localhost:3000. It works with an empty `.env.local`: the database is a local file, created on
-first start. Fill in the rest when you need it.
+Open http://localhost:3000. It works with an empty `.env.local`: a small built-in Postgres
+(PGlite) keeps its data in `data/postgres`, so there is no database to install. Fill in the rest when you need it.
 
-| Setting                                    | What it's for                                                        |
-| ------------------------------------------ | -------------------------------------------------------------------- |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Signing in with GitHub                                               |
-| `BETTER_AUTH_SECRET`                       | Signs the session cookies. `openssl rand -base64 32` makes one       |
-| `GITHUB_TOKEN`                             | Raises GitHub's limits. A classic token with **no** scopes is enough |
-| `DATABASE_URL`, `DATABASE_AUTH_TOKEN`      | A hosted libSQL database, such as Turso. Empty means a local file    |
-| `DISCORD_WEBHOOK_URL`                      | Sends events and errors to a Discord channel. Empty means no logs    |
-| `SITE_URL`                                 | Only if the site runs somewhere other than its own domain            |
+| Setting                                    | What it's for                                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Signing in with GitHub                                                                      |
+| `BETTER_AUTH_SECRET`                       | Signs the session cookies. `openssl rand -base64 32` makes one                              |
+| `GITHUB_TOKEN`                             | Raises GitHub's limits. A classic token with **no** scopes is enough                        |
+| `DATABASE_URL`                             | A hosted Postgres database, such as [Neon](https://neon.tech). Empty means the built-in one |
+| `DATABASE_URL_UNPOOLED`                    | Its direct address, used only to update the tables. Optional                                |
+| `DISCORD_WEBHOOK_URL`                      | Sends events and errors to a Discord channel. Empty means no logs                           |
+| `SITE_URL`                                 | Only if the site runs somewhere other than its own domain                                   |
 
 ### Commands
 
-| Command                                      | What it does                             |
-| -------------------------------------------- | ---------------------------------------- |
-| `pnpm dev`                                   | Updates the database and starts the site |
-| `pnpm build`, `pnpm start`                   | Production build, then serve it          |
-| `pnpm test`                                  | Unit tests, on a temporary database      |
-| `pnpm lint`, `pnpm typecheck`, `pnpm format` | Code checks                              |
-| `pnpm db:migrate`                            | Applies new migrations                   |
+| Command                                      | What it does                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------- |
+| `pnpm dev`                                   | Updates the database and starts the site                               |
+| `pnpm build`, `pnpm start`                   | Production build, then serve it                                        |
+| `pnpm test`                                  | Unit tests, on a temporary database                                    |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format` | Code checks                                                            |
+| `pnpm db:migrate [file]`                     | Updates the tables of the database in `.env.local`, or in another file |
 
 ## How it's built
 
-Next.js 16, React 19, TypeScript, Prisma 7 on libSQL, Better Auth, three.js and Remotion.
+Next.js 16, React 19, TypeScript, Prisma 7 on Postgres, Better Auth, three.js and Remotion.
 
 ```
 prisma/            schema and migrations
@@ -113,8 +114,9 @@ Change `YEAR` in `src/constants/app.constants.ts`.
 
 ## Hosting it
 
-Any host that runs Next.js works. On one without a lasting disk, such as Vercel, use a hosted libSQL
-database and run `pnpm db:migrate` with its address before each release. The live site's GitHub OAuth app
+Any host that runs Next.js works. On one without a lasting disk, such as Vercel, use a hosted Postgres
+database. Keep its settings in `.env.prod`, which git ignores, and run `pnpm db:migrate .env.prod` before each
+release that adds a migration. The live site's GitHub OAuth app
 needs the callback `https://<your domain>/auth/callback/github`.
 
 If you run your own copy, change `APP_HOST`, the name and the policy page: they describe this site.
