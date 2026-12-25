@@ -58,6 +58,7 @@ Open http://localhost:3000. It works with an empty `.env.local`: a small built-i
 | `DATABASE_URL`                             | A hosted Postgres database, such as [Neon](https://neon.tech). Empty means the built-in one |
 | `DATABASE_URL_UNPOOLED`                    | Its direct address, used only to update the tables. Optional                                |
 | `DISCORD_WEBHOOK_URL`                      | Sends events and errors to a Discord channel. Empty means no logs                           |
+| `TURNSTILE_SECRET`, `TURNSTILE_HOSTNAMES`  | Cloudflare Turnstile, which keeps bots from loading new profiles. Empty turns it off        |
 | `SITE_URL`                                 | Only if the site runs somewhere other than its own domain                                   |
 
 ### Commands

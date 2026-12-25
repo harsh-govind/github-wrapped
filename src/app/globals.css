@@ -2721,3 +2721,10 @@ a.cell:not([aria-current]):hover {
 .owner .leave:hover {
   color: #ff9d8a;
 }
+
+.human-check {
+  text-align: center;
+}
+.human-check rect {
+  animation: load-cell 1.2s infinite ease-in-out;
+}

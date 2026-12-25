@@ -16,8 +16,11 @@ import {
   CARD_LINE,
   FIRST_DAY,
   GITHUB_MARK,
+  SHARE_IMAGE_PATH,
 } from "@/constants";
 import type { CornersProps } from "@/types";
+import { needsHumanCheck } from "@/lib/security/access";
+import { absoluteUrl } from "@/lib/app-url";
 
 const asset = (name: string) => readFile(join(process.cwd(), "assets", name));
 
@@ -26,6 +29,9 @@ export async function GET(
   { params }: RouteContext<"/[username]/card">,
 ) {
   const { username } = await params;
+  if (await needsHumanCheck(username)) {
+    return Response.redirect(absoluteUrl(SHARE_IMAGE_PATH), 307);
+  }
   const result = await loadYear(username);
   if (!result.ok) {
     const status =

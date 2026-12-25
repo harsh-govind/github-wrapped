@@ -1,21 +1,25 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { YEAR } from "@/constants";
 import { prisma } from "@/lib/db/prisma";
 import { recordDeveloper } from "@/lib/leaderboard/sync";
 import type { RecapParts, SavedRecap, Year } from "@/types";
 
-export async function readRecap(username: string): Promise<SavedRecap | null> {
-  const recap = await prisma.recap.findFirst({
-    where: { year: YEAR, developer: { loginKey: username.toLowerCase() } },
-    orderBy: { savedAt: "desc" },
-  });
-  if (!recap) return null;
-  return {
-    parts: recap.data as unknown as RecapParts,
-    savedAt: recap.savedAt,
-  };
-}
+export const readRecap = cache(
+  async (username: string): Promise<SavedRecap | null> => {
+    const recap = await prisma.recap.findFirst({
+      where: { year: YEAR, developer: { loginKey: username.toLowerCase() } },
+      orderBy: { savedAt: "desc" },
+    });
+    if (!recap) return null;
+    return {
+      parts: recap.data as unknown as RecapParts,
+      savedAt: recap.savedAt,
+    };
+  },
+);
 
 const slim = ({ profile, days, repos, pulls, commits }: Year): RecapParts => ({
   profile,

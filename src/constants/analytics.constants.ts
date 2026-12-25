@@ -43,5 +43,7 @@ export const ANALYTICS_EVENTS = {
   starNudgeDismissed: "star_nudge_dismissed",
   starClicked: "star_clicked",
   signInClicked: "sign_in_clicked",
+  humanCheckPassed: "human_check_passed",
+  humanCheckFailed: "human_check_failed",
   refreshClicked: "refresh_clicked",
 } as const;

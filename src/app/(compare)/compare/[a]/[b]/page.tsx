@@ -21,11 +21,16 @@ import {
 } from "@/constants";
 import type { RoundRowProps, VersusPageProps, Year } from "@/types";
 import { TrackView } from "@/components/analytics/track-view";
+import { needsHumanCheck } from "@/lib/security/access";
+import { HumanCheck } from "@/components/security/human-check";
 
 export async function generateMetadata({
   params,
 }: VersusPageProps): Promise<Metadata> {
   const { a, b } = await params;
+  if (await needsHumanCheck(a, b)) {
+    return { title: "Compare", robots: { index: false } };
+  }
   const result = await loadVersus(a, b);
   if (!result.ok) return { title: "Not found", robots: { index: false } };
   const [left, right] = [result.a.profile.login, result.b.profile.login];
@@ -50,6 +55,7 @@ export async function generateMetadata({
 
 export default async function VersusPage({ params }: VersusPageProps) {
   const { a, b } = await params;
+  if (await needsHumanCheck(a, b)) return <HumanCheck />;
   const result = await loadVersus(a, b);
   if (!result.ok) {
     return (

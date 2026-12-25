@@ -11,4 +11,5 @@ export * from "./logging.types";
 export * from "./marketing.types";
 export * from "./recap.types";
 export * from "./share.types";
+export * from "./turnstile.types";
 export * from "./video.types";

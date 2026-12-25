@@ -3,6 +3,7 @@ import { sparkline } from "@/lib/utils/sparkline";
 import { longDate, number, plural, shortDate } from "@/lib/utils/dates";
 import { loadYear } from "@/lib/recap/data";
 import { YEAR } from "@/constants";
+import { needsHumanCheck } from "@/lib/security/access";
 
 const paint = (code: string) => (text: string) => `\x1b[${code}m${text}\x1b[0m`;
 const green = paint("32");
@@ -14,6 +15,12 @@ export async function GET(
   { params }: RouteContext<"/api/recap/[username]">,
 ) {
   const { username } = await params;
+  if (await needsHumanCheck(username)) {
+    return new Response(
+      `\n  Nobody has opened this recap yet. Open it once in a browser:\n  ${absoluteUrl(encodeURIComponent(username))}\n\n`,
+      { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } },
+    );
+  }
   const result = await loadYear(username);
   const reply = (lines: string[], status = 200) =>
     new Response(

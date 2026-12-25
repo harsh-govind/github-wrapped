@@ -17,4 +17,5 @@ export * from "./routes.constants";
 export * from "./security.constants";
 export * from "./seo.constants";
 export * from "./share.constants";
+export * from "./turnstile.constants";
 export * from "./video.constants";

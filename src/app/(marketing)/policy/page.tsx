@@ -188,6 +188,15 @@ export default function PolicyPage() {
               .
             </p>
             <p>
+              The first time anyone opens a profile, Cloudflare Turnstile checks
+              that a person is asking and not a bot. It looks at your browser
+              and IP address to decide, and Cloudflare handles that under its{" "}
+              <a href="https://www.cloudflare.com/turnstile-privacy-policy/">
+                Turnstile privacy terms
+              </a>
+              . A cookie then remembers the result for two hours.
+            </p>
+            <p>
               Videos are made in your own browser and never uploaded to us. The
               tool that makes them, Remotion, is told each time one is made: it
               receives this site’s address, whether it worked, and your IP

@@ -12,7 +12,10 @@ import {
   GREEN,
   VERSUS_CARD,
   YEAR,
+  SHARE_IMAGE_PATH,
 } from "@/constants";
+import { needsHumanCheck } from "@/lib/security/access";
+import { absoluteUrl } from "@/lib/app-url";
 
 const asset = (name: string) => readFile(join(process.cwd(), "assets", name));
 
@@ -21,6 +24,9 @@ export async function GET(
   { params }: RouteContext<"/compare/[a]/[b]/card">,
 ) {
   const { a, b } = await params;
+  if (await needsHumanCheck(a, b)) {
+    return Response.redirect(absoluteUrl(SHARE_IMAGE_PATH), 307);
+  }
   const result = await loadVersus(a, b);
   if (!result.ok) {
     const status =

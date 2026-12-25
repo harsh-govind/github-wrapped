@@ -43,11 +43,19 @@ import type {
   Year,
 } from "@/types";
 import { TrackView } from "@/components/analytics/track-view";
+import { needsHumanCheck } from "@/lib/security/access";
+import { HumanCheck } from "@/components/security/human-check";
 
 export async function generateMetadata({
   params,
 }: RecapPageProps): Promise<Metadata> {
   const { username } = await params;
+  if (await needsHumanCheck(username)) {
+    return {
+      title: `${username.slice(0, 39)}’s ${YEAR}`,
+      robots: { index: false },
+    };
+  }
   const result = await loadYear(username);
   if (!result.ok) return { title: "Not found", robots: { index: false } };
 
@@ -92,6 +100,7 @@ function summary({ stats }: Year) {
 
 export default async function RecapPage({ params }: RecapPageProps) {
   const { username } = await params;
+  if (await needsHumanCheck(username)) return <HumanCheck />;
   const result = await loadYear(username);
   if (!result.ok) return <Problem username={username} reason={result.reason} />;
 
