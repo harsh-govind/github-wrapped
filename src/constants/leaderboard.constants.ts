@@ -34,3 +34,16 @@ export const BOARD_CACHE_LIFE = { stale: 30, revalidate: 300, expire: 3600 };
 export const EXACT_VERSION_LIMIT = 500;
 
 export const VERSION_WINDOW = 30_000;
+
+export const SIGNED_FRESH_FOR = 3 * MINUTE_MS;
+
+export const UNSIGNED_FRESH_FOR = 10 * MINUTE_MS;
+
+export const SYNC_SELECT = {
+  id: true,
+  login: true,
+  commitScope: true,
+  commitScopeAt: true,
+  commitsReadAt: true,
+  commitsFrom: true,
+} as const;

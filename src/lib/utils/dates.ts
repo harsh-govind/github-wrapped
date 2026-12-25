@@ -35,10 +35,6 @@ export const number = (n: number) => n.toLocaleString("en-US");
 export const plural = (n: number, one: string, many = `${one}s`) =>
   `${number(n)} ${n === 1 ? one : many}`;
 
-export const MONTHS = Array.from({ length: 12 }, (_, i) =>
-  shortMonth(`2024-${String(i + 1).padStart(2, "0")}-01`),
-);
-
 export const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export const daysBetween = (from: string, to: string) =>
   Math.round((toMs(to) - toMs(from)) / DAY_MS);

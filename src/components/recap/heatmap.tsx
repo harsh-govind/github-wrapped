@@ -1,14 +1,9 @@
 "use client";
 
 import { useState, type SyntheticEvent } from "react";
-import {
-  MONTHS,
-  dayOfYear,
-  fullDate,
-  plural,
-  weekday,
-} from "@/lib/utils/dates";
+import { dayOfYear, fullDate, plural, weekday } from "@/lib/utils/dates";
 import type { Day, HeatmapProps } from "@/types";
+import { MONTHS } from "@/constants";
 
 export function Heatmap({ year, days }: HeatmapProps) {
   const [picked, setPicked] = useState<Day | null>(null);

@@ -29,22 +29,24 @@ import {
 } from "@/lib/leaderboard/sync";
 import {
   HISTORY_TITLES,
-  PERIODS,
   PERIOD_LABELS,
+  PERIODS,
+  SHARE_IMAGE_PATH,
   YEAR,
   YEARS,
 } from "@/constants";
 import type {
   HistoryProps,
+  LeaderboardPageProps,
   Period,
   Place,
   PlaceProps,
   RankingProps,
 } from "@/types";
 
-type Props = PageProps<"/leaderboard/[[...slug]]">;
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: LeaderboardPageProps): Promise<Metadata> {
   const { slug = [] } = await params;
   const year = YEARS.find((value) => String(value) === slug[0]) ?? YEAR;
   const isWholeYear = slug.length === 0 || String(year) === slug[0];
@@ -56,12 +58,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: path },
     robots: isWholeYear ? undefined : { index: false, follow: true },
-    openGraph: { title, description, url: path },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: { title, description, url: path, images: [SHARE_IMAGE_PATH] },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [SHARE_IMAGE_PATH],
+    },
   };
 }
 
-export default function LeaderboardPage(props: Props) {
+export default function LeaderboardPage(props: LeaderboardPageProps) {
   return (
     <main className="board">
       <Suspense
@@ -80,7 +87,7 @@ export default function LeaderboardPage(props: Props) {
 const pageOf = (value: string | string[] | undefined) =>
   Math.max(1, Math.floor(Number(value)) || 1);
 
-async function Board({ params, searchParams }: Props) {
+async function Board({ params, searchParams }: LeaderboardPageProps) {
   await connection();
   const [{ slug = [] }, query] = await Promise.all([params, searchParams]);
   const today = currentDay();

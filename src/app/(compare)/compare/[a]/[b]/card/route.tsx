@@ -4,14 +4,17 @@ import { ImageResponse } from "next/og";
 import { runningTotal, verdict } from "@/lib/compare/rounds";
 import { daysInYear, number } from "@/lib/utils/dates";
 import { loadVersus } from "@/lib/compare/data";
-import { APP_HOST, GITHUB_MARK, GREEN, YEAR } from "@/constants";
+import {
+  APP_HOST,
+  CARD_DIM,
+  CARD_LIGHT,
+  GITHUB_MARK,
+  GREEN,
+  VERSUS_CARD,
+  YEAR,
+} from "@/constants";
 
 const asset = (name: string) => readFile(join(process.cwd(), "assets", name));
-const [WIDTH, HEIGHT, PAD] = [1600, 900, 84];
-const INNER = WIDTH - PAD * 2;
-const CHART = 200;
-const DIM = "#8d8d96";
-const LIGHT = "#f4f4f5";
 
 export async function GET(
   _: Request,
@@ -36,14 +39,14 @@ export async function GET(
   const sides = [result.a, result.b].map((data, i) => ({
     ...data,
     totals: runningTotal(data.days),
-    color: i ? LIGHT : GREEN,
+    color: i ? CARD_LIGHT : GREEN,
   }));
   const top = Math.max(1, ...sides.map(({ stats }) => stats.total));
   const line = (totals: number[]) =>
     totals
       .map(
         (value, i) =>
-          `${i ? "L" : "M"}${((i / (daysInYear(YEAR) - 1)) * INNER).toFixed(1)} ${(4 + (1 - value / top) * (CHART - 8)).toFixed(1)}`,
+          `${i ? "L" : "M"}${((i / (daysInYear(YEAR) - 1)) * VERSUS_CARD.inner).toFixed(1)} ${(4 + (1 - value / top) * (VERSUS_CARD.chart - 8)).toFixed(1)}`,
       )
       .join("");
 
@@ -55,9 +58,9 @@ export async function GET(
         justifyContent: "space-between",
         width: "100%",
         height: "100%",
-        padding: PAD,
+        padding: VERSUS_CARD.padding,
         background: "#000000",
-        color: LIGHT,
+        color: CARD_LIGHT,
         fontFamily: "Geist",
       }}
     >
@@ -67,7 +70,7 @@ export async function GET(
           alignItems: "center",
           fontWeight: 500,
           fontSize: 30,
-          color: DIM,
+          color: CARD_DIM,
         }}
       >
         <svg
@@ -85,7 +88,7 @@ export async function GET(
             marginLeft: "auto",
             fontFamily: "Commit Mono",
             fontSize: 25,
-            color: LIGHT,
+            color: CARD_LIGHT,
           }}
         >
           <span>{APP_HOST.split(".")[0]}</span>
@@ -101,7 +104,7 @@ export async function GET(
             style={{
               display: "flex",
               flexDirection: "column",
-              width: INNER / 2 - 30,
+              width: VERSUS_CARD.inner / 2 - 30,
               alignItems: i ? "flex-end" : "flex-start",
             }}
           >
@@ -150,7 +153,7 @@ export async function GET(
                 marginTop: 26,
                 fontWeight: 500,
                 fontSize: 32,
-                color: DIM,
+                color: CARD_DIM,
               }}
             >
               contributions
@@ -158,7 +161,11 @@ export async function GET(
           </div>
         ))}
       </div>
-      <svg width={INNER} height={CHART} viewBox={`0 0 ${INNER} ${CHART}`}>
+      <svg
+        width={VERSUS_CARD.inner}
+        height={VERSUS_CARD.chart}
+        viewBox={`0 0 ${VERSUS_CARD.inner} ${VERSUS_CARD.chart}`}
+      >
         {sides.toReversed().map(({ totals, color }, i) => (
           <path
             key={i}
@@ -182,8 +189,8 @@ export async function GET(
       </div>
     </div>,
     {
-      width: WIDTH,
-      height: HEIGHT,
+      width: VERSUS_CARD.width,
+      height: VERSUS_CARD.height,
       headers: { "Cache-Control": "public, max-age=3600" },
       fonts: [
         { name: "Geist", data: bold, weight: 600 },

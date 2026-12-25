@@ -22,3 +22,5 @@ export const CRAWL_DISALLOWED = ["/api/", "/auth/"];
 export const SITEMAP_RECAPS = 2_000;
 
 export const SHARE_IMAGE = { width: 1200, height: 630 };
+
+export const SHARE_IMAGE_PATH = "/opengraph-image";

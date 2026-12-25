@@ -3,6 +3,7 @@ import {
   FAQS,
   REPOSITORY_URL,
   SEO_DESCRIPTION,
+  SHARE_IMAGE_PATH,
   YEAR,
 } from "@/constants";
 import { absoluteUrl } from "@/lib/app-url";
@@ -29,7 +30,7 @@ export const homeSchema = () => ({
       browserRequirements: "Requires JavaScript",
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
-      image: absoluteUrl("/opengraph-image"),
+      image: absoluteUrl(SHARE_IMAGE_PATH),
       sameAs: [REPOSITORY_URL],
     },
     {

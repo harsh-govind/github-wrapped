@@ -40,3 +40,9 @@ export type ErrorStateProps = {
   error: Error & { digest?: string };
   retry: () => void;
 };
+
+export type RecapPageProps = PageProps<"/[username]">;
+
+export type VersusPageProps = PageProps<"/compare/[a]/[b]">;
+
+export type LeaderboardPageProps = PageProps<"/leaderboard/[[...slug]]">;

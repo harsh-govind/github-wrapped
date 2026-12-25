@@ -7,11 +7,14 @@ import {
   LOOKED_UP_FRESH_FOR,
   MAX_COMMIT_PAGES,
   MINUTE_MS,
+  PAST_YEARS,
+  SIGNED_FRESH_FOR,
   SYNC_BUDGET,
   SYNC_CLAIM_FOR,
   SYNC_SCOPE_FOR,
+  SYNC_SELECT,
+  UNSIGNED_FRESH_FOR,
   YEAR,
-  YEARS,
 } from "@/constants";
 import { prisma } from "@/lib/db/prisma";
 import { fetchCalendar } from "@/lib/github/calendar";
@@ -35,9 +38,8 @@ import type {
   SyncDeveloper,
 } from "@/types";
 
-const FRESH_FOR = authenticated ? 3 * MINUTE_MS : 10 * MINUTE_MS;
-const CLOSED = Date.parse(`${addDays(LAST_DAY, 3)}T00:00:00Z`);
-const PAST_YEARS = YEARS.filter((year) => year !== YEAR);
+const freshFor = authenticated ? SIGNED_FRESH_FOR : UNSIGNED_FRESH_FOR;
+const closedAt = Date.parse(`${addDays(LAST_DAY, 3)}T00:00:00Z`);
 
 let limitedUntil = 0;
 let running: Promise<void> | null = null;
@@ -48,7 +50,7 @@ const ago = (ms: number) => new Date(Date.now() - ms);
 
 const isFresh = (readAt: Date | null) =>
   readAt !== null &&
-  (Date.now() - readAt.getTime() < FRESH_FOR || readAt.getTime() >= CLOSED);
+  (Date.now() - readAt.getTime() < freshFor || readAt.getTime() >= closedAt);
 
 export const covers = (commitsFrom: string | null, day: string) =>
   commitsFrom !== null &&
@@ -186,7 +188,7 @@ async function syncCalendars(deadline: number): Promise<void> {
     where: {
       OR: [
         { calendarReadAt: null },
-        { joinedAt: { not: null }, calendarReadAt: { lt: ago(FRESH_FOR) } },
+        { joinedAt: { not: null }, calendarReadAt: { lt: ago(freshFor) } },
         { calendarReadAt: { lt: ago(LOOKED_UP_FRESH_FOR) } },
       ],
     },
@@ -255,15 +257,6 @@ const saveCommits = (developerId: number, items: RawCommit[]) => {
     }),
   ];
 };
-
-const SYNC_SELECT = {
-  id: true,
-  login: true,
-  commitScope: true,
-  commitScopeAt: true,
-  commitsReadAt: true,
-  commitsFrom: true,
-} as const;
 
 async function syncCommits(
   developer: SyncDeveloper,

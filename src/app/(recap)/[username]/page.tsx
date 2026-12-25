@@ -27,11 +27,17 @@ import { recordDeveloper, syncPast } from "@/lib/leaderboard/sync";
 import { findScenes, languageRows, top } from "@/lib/recap/scenes";
 import { loadYear } from "@/lib/recap/data";
 import { APP_HOST, BADGE_FAMILIES, FIRST_DAY, YEAR } from "@/constants";
-import type { BadgesProps, DetailsProps, ProblemProps, Year } from "@/types";
+import type {
+  BadgesProps,
+  DetailsProps,
+  ProblemProps,
+  RecapPageProps,
+  Year,
+} from "@/types";
 
-type Props = PageProps<"/[username]">;
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: RecapPageProps): Promise<Metadata> {
   const { username } = await params;
   const result = await loadYear(username);
   if (!result.ok) return { title: "Not found", robots: { index: false } };
@@ -75,7 +81,7 @@ function summary({ stats }: Year) {
   return parts.join(", ");
 }
 
-export default async function RecapPage({ params }: Props) {
+export default async function RecapPage({ params }: RecapPageProps) {
   const { username } = await params;
   const result = await loadYear(username);
   if (!result.ok) return <Problem username={username} reason={result.reason} />;

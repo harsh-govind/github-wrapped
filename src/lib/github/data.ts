@@ -25,8 +25,6 @@ import type {
 } from "@/types";
 import { ACTIVITY_QUERY } from "@/constants";
 
-export type { Day };
-
 async function settle<T>(load: () => Promise<T>): Promise<Result<T>> {
   try {
     const data = await load();

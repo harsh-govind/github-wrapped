@@ -1,16 +1,9 @@
 "use client";
 
 import { useState, type PointerEvent } from "react";
-import {
-  MONTHS,
-  dayOfYear,
-  daysInYear,
-  longDate,
-  number,
-} from "@/lib/utils/dates";
+import { dayOfYear, daysInYear, longDate, number } from "@/lib/utils/dates";
 import type { RaceProps, Runner } from "@/types";
-
-const [WIDTH, HEIGHT] = [1000, 340];
+import { MONTHS, RACE_CHART } from "@/constants";
 
 function ceiling(value: number) {
   const unit = 10 ** Math.floor(Math.log10(Math.max(10, value)));
@@ -24,8 +17,9 @@ export function Race({ a, b, year, first }: RaceProps) {
   const span = daysInYear(year);
   const length = Math.max(a.totals.length, b.totals.length);
   const top = ceiling(Math.max(a.totals.at(-1) ?? 0, b.totals.at(-1) ?? 0));
-  const x = (i: number) => (i / (span - 1)) * WIDTH;
-  const y = (value: number) => HEIGHT - (value / top) * HEIGHT;
+  const x = (i: number) => (i / (span - 1)) * RACE_CHART.width;
+  const y = (value: number) =>
+    RACE_CHART.height - (value / top) * RACE_CHART.height;
   const line = ({ totals }: Runner) =>
     totals
       .map(
@@ -66,7 +60,7 @@ export function Race({ a, b, year, first }: RaceProps) {
         onPointerLeave={() => setDay(null)}
       >
         <svg
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          viewBox={`0 0 ${RACE_CHART.width} ${RACE_CHART.height}`}
           preserveAspectRatio="none"
           role="img"
           aria-label={`Contributions through ${year}: ${a.login} ${number(a.totals.at(-1) ?? 0)}, ${b.login} ${number(b.totals.at(-1) ?? 0)}`}
@@ -75,9 +69,9 @@ export function Race({ a, b, year, first }: RaceProps) {
             <line
               key={part}
               x1="0"
-              x2={WIDTH}
-              y1={HEIGHT * part}
-              y2={HEIGHT * part}
+              x2={RACE_CHART.width}
+              y1={RACE_CHART.height * part}
+              y2={RACE_CHART.height * part}
             />
           ))}
           <g>
@@ -90,7 +84,7 @@ export function Race({ a, b, year, first }: RaceProps) {
               x1={x(day)}
               x2={x(day)}
               y1="0"
-              y2={HEIGHT}
+              y2={RACE_CHART.height}
             />
           )}
         </svg>
@@ -101,8 +95,8 @@ export function Race({ a, b, year, first }: RaceProps) {
               data-side={i ? "b" : "a"}
               className="race-dot"
               style={{
-                left: `${(x(day) / WIDTH) * 100}%`,
-                top: `${(y(totals[day] ?? 0) / HEIGHT) * 100}%`,
+                left: `${(x(day) / RACE_CHART.width) * 100}%`,
+                top: `${(y(totals[day] ?? 0) / RACE_CHART.height) * 100}%`,
               }}
             />
           ))}

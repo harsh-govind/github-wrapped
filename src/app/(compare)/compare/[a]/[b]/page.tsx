@@ -13,11 +13,11 @@ import { recordDeveloper, syncPast } from "@/lib/leaderboard/sync";
 import { logEvent } from "@/lib/logging/discord";
 import { loadVersus } from "@/lib/compare/data";
 import { COMPARE_PROBLEMS, FIRST_DAY, YEAR } from "@/constants";
-import type { RoundRowProps, Year } from "@/types";
+import type { RoundRowProps, VersusPageProps, Year } from "@/types";
 
-type Props = PageProps<"/compare/[a]/[b]">;
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: VersusPageProps): Promise<Metadata> {
   const { a, b } = await params;
   const result = await loadVersus(a, b);
   if (!result.ok) return { title: "Not found", robots: { index: false } };
@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function VersusPage({ params }: Props) {
+export default async function VersusPage({ params }: VersusPageProps) {
   const { a, b } = await params;
   const result = await loadVersus(a, b);
   if (!result.ok) {
