@@ -50,8 +50,15 @@ export type Year = {
 };
 
 export type YearResult =
-  | { ok: true; data: Year }
+  | { ok: true; data: Year; isSaved: boolean }
   | { ok: false; reason: "missing" | "organization" | "limited" | "failed" };
+
+export type RecapParts = Pick<
+  Year,
+  "profile" | "days" | "repos" | "pulls" | "commits"
+>;
+
+export type SavedRecap = { parts: RecapParts; savedAt: Date };
 
 export type MilestoneKind =
   "contributions" | "code" | "repositories" | "rhythm";

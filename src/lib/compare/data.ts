@@ -20,6 +20,9 @@ export async function loadVersus(a: string, b: string) {
     ok: true,
     a: first.data,
     b: second.data,
+    unsaved: [left, right].flatMap(({ isSaved, data }) =>
+      isSaved ? [] : [data],
+    ),
     rounds: findRounds(first, second),
   } as const;
 }

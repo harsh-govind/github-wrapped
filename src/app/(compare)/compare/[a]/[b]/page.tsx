@@ -9,7 +9,8 @@ import { Scrub } from "@/components/common/scrub";
 import { Share } from "@/components/share/share";
 import { runningTotal, verdict } from "@/lib/compare/rounds";
 import { number } from "@/lib/utils/dates";
-import { recordDeveloper, syncPast } from "@/lib/leaderboard/sync";
+import { syncPast } from "@/lib/leaderboard/sync";
+import { rememberRecap } from "@/lib/recap/store";
 import { logEvent } from "@/lib/logging/discord";
 import { loadVersus } from "@/lib/compare/data";
 import { COMPARE_PROBLEMS, FIRST_DAY, YEAR } from "@/constants";
@@ -64,13 +65,7 @@ export default async function VersusPage({ params }: VersusPageProps) {
 
   const people = [result.a, result.b];
   after(async () => {
-    for (const {
-      profile: { id, login, name, kind },
-      days,
-    } of people) {
-      if (id !== null && kind === "User")
-        await recordDeveloper({ id, login, name }, days);
-    }
+    for (const person of result.unsaved) await rememberRecap(person);
     await logEvent({
       kind: "compared",
       title: `${left} vs ${right}`,

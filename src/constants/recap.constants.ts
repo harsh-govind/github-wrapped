@@ -85,3 +85,9 @@ export const TWIN_CANDIDATES = 2_000;
 export const TWIN_CACHE_LIFE = { stale: 300, revalidate: 900, expire: 86_400 };
 
 export const CARD_LIGHT = "#f4f4f5";
+
+export const RECAP_FRESH_FOR = 60 * 60_000;
+
+export const RECAP_USABLE_FOR = 24 * 60 * 60_000;
+
+export const RECAP_RETRY_AFTER = 60_000;

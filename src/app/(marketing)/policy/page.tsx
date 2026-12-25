@@ -45,14 +45,16 @@ export default function PolicyPage() {
             <p>
               We ask GitHub for that profile’s public {YEAR} activity: the
               contribution calendar, public commits, pull requests, issues and
-              repositories. The result stays in a temporary cache for up to a
-              day, so the page loads faster next time.
+              repositories. We save the result, so the page opens fast next
+              time, and refresh it when someone looks again after an hour.
             </p>
             <p>
               That person also joins the public leaderboard, whoever looked them
-              up. For them we keep their GitHub id, username, display name, and
-              how many contributions GitHub shows for each day since{" "}
-              {YEARS.at(-1)}. We don’t keep who looked.
+              up. For them we keep what is on their public profile: GitHub id,
+              username, display name, picture address, the day they joined
+              GitHub, how many contributions GitHub shows for each day since{" "}
+              {YEARS.at(-1)}, and for {YEAR} their public repositories, pull
+              requests and commit counts. We don’t keep who looked.
             </p>
             <p>
               GitHub’s contribution count can include private work if the person

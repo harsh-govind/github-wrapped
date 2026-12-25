@@ -87,6 +87,7 @@ model Developer {
   contributions  Contribution[]
   commits        Commit[]
   pastYears      PastYear[]
+  recap          Recap?
 
   @@index([loginKey])
   @@index([calendarReadAt])
@@ -143,4 +144,14 @@ model Visit {
 
   @@index([seenAt])
   @@map("visit")
+}
+
+model Recap {
+  developerId Int       @id
+  year        Int
+  data        Json
+  savedAt     DateTime  @db.Timestamptz(3)
+  developer   Developer @relation(fields: [developerId], references: [id], onDelete: Cascade)
+
+  @@map("recap")
 }

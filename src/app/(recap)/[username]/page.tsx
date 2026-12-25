@@ -23,7 +23,8 @@ import { currentMember } from "@/lib/auth/session";
 import { findBadges } from "@/lib/recap/badges";
 import { longDate, number, plural, weekday } from "@/lib/utils/dates";
 import { raceRecord } from "@/lib/leaderboard/data";
-import { recordDeveloper, syncPast } from "@/lib/leaderboard/sync";
+import { syncPast } from "@/lib/leaderboard/sync";
+import { rememberRecap } from "@/lib/recap/store";
 import { findScenes, languageRows, top } from "@/lib/recap/scenes";
 import { loadYear } from "@/lib/recap/data";
 import { APP_HOST, BADGE_FAMILIES, FIRST_DAY, YEAR } from "@/constants";
@@ -92,13 +93,10 @@ export default async function RecapPage({ params }: RecapPageProps) {
     raceRecord(profile.login),
     currentMember(),
   ]);
-  const { id, login, name, kind } = profile;
-  if (id !== null && kind === "User") {
-    after(async () => {
-      await recordDeveloper({ id, login, name }, days);
-      await syncPast();
-    });
-  }
+  after(async () => {
+    if (!result.isSaved) await rememberRecap(data);
+    await syncPast();
+  });
   const persona = findPersona(data);
   const badges = findBadges({ login: profile.login, race, ...data });
   const page = `/${profile.login}`;
