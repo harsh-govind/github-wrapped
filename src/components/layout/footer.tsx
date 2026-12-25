@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ConsentLink } from "@/components/analytics/consent-link";
 import { Logo } from "@/components/brand/logo";
 import { StarLink } from "@/components/share/star-link";
 
@@ -17,6 +18,7 @@ export function Footer() {
           <Link href="/leaderboard">Leaderboard</Link>
           <Link href="/compare">Compare</Link>
           <Link href="/policy">Policy</Link>
+          <ConsentLink />
           <StarLink>GitHub</StarLink>
         </nav>
       </div>

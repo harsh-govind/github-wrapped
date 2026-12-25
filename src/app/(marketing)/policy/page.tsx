@@ -139,8 +139,8 @@ export default function PolicyPage() {
               Signing in adds up to three cookies: one keeps you signed in, one
               is a short-lived copy of it that makes pages faster, and one
               protects the sign-in itself. PostHog and Microsoft Clarity,
-              described below, set their own cookies whether or not you sign in.
-              There are no ads.
+              described below, set their own cookies whether or not you sign in,
+              unless you say no. There are no ads.
             </p>
           </div>
         </Scrub>
@@ -174,6 +174,15 @@ export default function PolicyPage() {
               The data is kept in the United States and handled under the{" "}
               <a href="https://posthog.com/privacy">PostHog privacy policy</a>.
               If your browser asks not to be tracked, PostHog stays off.
+            </p>
+            <p>
+              If your device’s time zone is in Europe, or we can’t tell where it
+              is, neither PostHog nor Clarity starts until you say yes. Anywhere
+              else, they are on until you say no. You can change your mind at
+              any time with “Cookies” at the bottom of every page. Your answer
+              is saved on your device. If you say no, our server still tells
+              PostHog about sign-ins, comparisons, new names on the leaderboard
+              and errors, without cookies.
             </p>
             <p>
               We use Microsoft Clarity to see how the site is used and what to

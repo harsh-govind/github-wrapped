@@ -3,6 +3,7 @@ export * from "./app.constants";
 export * from "./auth.constants";
 export * from "./brand.constants";
 export * from "./compare.constants";
+export * from "./consent.constants";
 export * from "./database.constants";
 export * from "./film.constants";
 export * from "./github.constants";

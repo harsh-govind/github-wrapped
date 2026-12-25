@@ -123,6 +123,9 @@ needs the callback `https://<your domain>/auth/callback/github`.
 If you run your own copy, change `APP_HOST`, the name and the policy page: they describe this site.
 PostHog and Microsoft Clarity only run on the live address. Put your own keys in
 `src/constants/analytics.constants.ts`, or remove them.
+In Europe they wait for a yes, and `src/lib/analytics/consent.ts` decides who is asked.
+
+The live site runs on Heroku from the `main` branch: `git push heroku main`. Work happens on `dev` first.
 
 ## Licences
 

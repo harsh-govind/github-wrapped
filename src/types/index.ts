@@ -1,6 +1,7 @@
 export * from "./analytics.types";
 export * from "./app.types";
 export * from "./compare.types";
+export * from "./consent.types";
 export * from "./database.types";
 export * from "./film.types";
 export * from "./github.types";

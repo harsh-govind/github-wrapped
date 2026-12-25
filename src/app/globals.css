@@ -329,7 +329,7 @@ fieldset {
 .footer > div {
   min-height: 64px;
 }
-.footer a:hover {
+.footer :is(a, button):hover {
   color: var(--text);
 }
 
@@ -2549,6 +2549,22 @@ a.cell:not([aria-current]):hover {
   color: var(--text);
   font-weight: 600;
 }
+.consent {
+  z-index: 31;
+  right: auto;
+  left: 20px;
+  flex-wrap: wrap;
+  max-width: min(430px, calc(100vw - 24px));
+  font-size: 0.92rem;
+}
+.consent > span {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.consent .button {
+  flex: 1;
+}
 .nudge > button {
   padding: 6px;
   color: var(--muted);
@@ -2599,7 +2615,8 @@ a.cell:not([aria-current]):hover {
   .featured a {
     padding: 14px;
   }
-  .nudge {
+  .nudge,
+  .consent {
     right: 12px;
     bottom: 12px;
     left: 12px;
