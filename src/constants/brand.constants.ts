@@ -12,7 +12,7 @@ export const LOGO_CELLS = [
 
 export const LOGO_CELL_SIZE = 6;
 
-export const REPOSITORY = "harsh-govind/github-recap";
+export const REPOSITORY = "harsh-govind/github-wrapped";
 
 export const REPOSITORY_URL = `https://github.com/${REPOSITORY}`;
 

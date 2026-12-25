@@ -40,8 +40,8 @@ An independent project, not made by, endorsed by or affiliated with GitHub.
 You need Node 22 or newer and [pnpm](https://pnpm.io).
 
 ```sh
-git clone https://github.com/harsh-govind/github-recap.git
-cd github-recap
+git clone https://github.com/harsh-govind/github-wrapped.git
+cd github-wrapped
 pnpm install
 cp .env.example .env.local
 pnpm dev
