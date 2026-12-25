@@ -14,7 +14,7 @@ import {
   SESSION_SECONDS,
   SIGN_IN_ERROR_URL,
 } from "@/constants";
-import { APP_URL } from "@/lib/app-url";
+import { AUTH_URL } from "@/lib/app-url";
 import { joinLeaderboard } from "@/lib/auth/join";
 import { prisma } from "@/lib/db/prisma";
 import { api } from "@/lib/github/client";
@@ -26,10 +26,9 @@ export const isAuthConfigured = () =>
   Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
 
 function createAuth() {
-  const isLocal = process.env.NODE_ENV !== "production";
   return betterAuth({
     appName: APP_NAME,
-    baseURL: isLocal ? undefined : APP_URL,
+    baseURL: AUTH_URL,
     basePath: AUTH_BASE_PATH,
     database: prismaAdapter(prisma, { provider: "sqlite" }),
     user: {
