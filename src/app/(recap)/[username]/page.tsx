@@ -22,7 +22,7 @@ import { Share } from "@/components/share/share";
 import { LazyStudio } from "@/components/video/lazy-studio";
 import { currentMember } from "@/lib/auth/session";
 import { findBadges } from "@/lib/recap/badges";
-import { longDate, number, plural, weekday } from "@/lib/utils/dates";
+import { longDate, number, plural, utcTime, weekday } from "@/lib/utils/dates";
 import { raceRecord } from "@/lib/leaderboard/data";
 import { syncPast } from "@/lib/leaderboard/sync";
 import { rememberRecap } from "@/lib/recap/store";
@@ -178,6 +178,7 @@ export default async function RecapPage({ params }: RecapPageProps) {
               ["best day", number(stats.busiestDay?.count ?? 0)],
             ]}
             host={APP_HOST}
+            time={utcTime(result.loadedAt)}
             filename={`${profile.login}-${year}`}
             poster={`${page}/card`}
             post={`${whose} ${year} on GitHub.\n\nGet yours at ${APP_HOST}`}

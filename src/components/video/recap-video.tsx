@@ -19,6 +19,7 @@ import type {
   CornerProps,
   EndProps,
   RecapVideoProps,
+  TimeProps,
   WordsProps,
 } from "@/types";
 import { VIDEO_FONT } from "@/constants";
@@ -34,6 +35,7 @@ export function RecapVideo({
   year,
   total,
   facts,
+  time,
   ...data
 }: RecapVideoProps) {
   const { fps, width, height } = useVideoConfig();
@@ -100,7 +102,7 @@ export function RecapVideo({
         durationInFrames={at(end.start - edit.cuts[1].start)}
         layout="none"
       >
-        <Corner person={person} host={host} unit={unit} />
+        <Corner person={person} host={host} time={time} unit={unit} />
       </Sequence>
       <Sequence from={at(end.start)} layout="none">
         <EndCard
@@ -109,6 +111,7 @@ export function RecapVideo({
           total={total}
           facts={facts}
           host={host}
+          time={time}
           unit={unit}
         />
       </Sequence>
@@ -230,7 +233,7 @@ function Beside({ extra, unit, upright, length }: BesideProps) {
   );
 }
 
-function Corner({ person, host, unit }: CornerProps) {
+function Corner({ person, host, time, unit }: CornerProps) {
   const opacity = interpolate(useCurrentFrame(), [6, 24], [0, 1], held);
   return (
     <div
@@ -259,12 +262,31 @@ function Corner({ person, host, unit }: CornerProps) {
         />
         {person.login}
       </div>
-      <div style={{ color: "#b9b9c0" }}>{host}</div>
+      <div style={{ color: "#b9b9c0", textAlign: "right", lineHeight: 1.2 }}>
+        {host}
+        <Time time={time} unit={unit} />
+      </div>
     </div>
   );
 }
 
-function EndCard({ person, year, total, facts, host, unit }: EndProps) {
+function Time({ time, unit }: TimeProps) {
+  return (
+    <div
+      style={{
+        marginTop: 6 * unit,
+        color: "#a1a1aa",
+        fontSize: 22 * unit,
+        fontWeight: 400,
+        letterSpacing: 0,
+      }}
+    >
+      {time}
+    </div>
+  );
+}
+
+function EndCard({ person, year, total, facts, host, time, unit }: EndProps) {
   const dim = interpolate(useCurrentFrame(), [0, 16], [0, 0.84], held);
   const parts = [
     useRise(3, 70 * unit),
@@ -364,6 +386,9 @@ function EndCard({ person, year, total, facts, host, unit }: EndProps) {
           }}
         >
           Get yours at {host}
+        </div>
+        <div style={{ ...parts[3], marginTop: 16 * unit }}>
+          <Time time={time} unit={unit} />
         </div>
       </AbsoluteFill>
     </>

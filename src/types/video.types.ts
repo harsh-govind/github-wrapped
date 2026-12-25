@@ -10,6 +10,7 @@ export type RecapVideoProps = Omit<YearData, "scenes"> & {
   year: number;
   total: number;
   facts: [string, string][];
+  time: string;
 };
 
 export type WordsProps = {
@@ -22,7 +23,7 @@ export type WordsProps = {
 
 export type EndProps = Pick<
   RecapVideoProps,
-  "person" | "year" | "total" | "facts" | "host"
+  "person" | "year" | "total" | "facts" | "host" | "time"
 > & { unit: number };
 
 export type BesideProps = {
@@ -35,8 +36,11 @@ export type BesideProps = {
 export type CornerProps = {
   person: RecapVideoProps["person"];
   host: string;
+  time: string;
   unit: number;
 };
+
+export type TimeProps = Pick<CornerProps, "time" | "unit">;
 
 export type StudioProps = Omit<RecapVideoProps, "edit" | "sound"> & {
   scenes: Scene[];
