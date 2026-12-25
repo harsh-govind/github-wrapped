@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://githubrecap.devs.dev">Website</a> ·
+  <a href="https://githubwrapped.devs.dev">Website</a> ·
   <a href="#run-it-yourself">Run it yourself</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -29,7 +29,7 @@ An independent project, not made by, endorsed by or affiliated with GitHub.
 - **Leaderboard**: by year, month, week and day, back to 2022, with a calendar of daily winners.
 - **Type and twin**: Night Owl or Marathoner? And who else had a year like yours?
 - **Live**: who is on the site right now, on a globe you can spin.
-- **Terminal**: `curl -L githubrecap.devs.dev/<username>` prints a recap as text.
+- **Terminal**: `curl -L githubwrapped.devs.dev/<username>` prints a recap as text.
 
 |                                                |                                                 |
 | ---------------------------------------------- | ----------------------------------------------- |

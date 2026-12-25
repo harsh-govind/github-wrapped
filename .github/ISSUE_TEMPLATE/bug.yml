@@ -6,7 +6,7 @@ body:
     id: page
     attributes:
       label: Page
-      placeholder: https://githubrecap.devs.dev/username
+      placeholder: https://githubwrapped.devs.dev/username
     validations:
       required: true
   - type: textarea

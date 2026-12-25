@@ -1,6 +1,6 @@
 export const APP_NAME = "GitHub Recap";
 
-export const APP_HOST = "githubrecap.devs.dev";
+export const APP_HOST = "githubwrapped.devs.dev";
 
 export const APP_ORIGIN = `https://${APP_HOST}`;
 
