@@ -10,7 +10,7 @@ import type { TurnstileResult } from "@/types";
 
 export const isTurnstileOn = () => Boolean(process.env.TURNSTILE_SECRET);
 
-const allowedHostnames = () =>
+export const allowedHostnames = () =>
   new Set(
     (process.env.TURNSTILE_HOSTNAMES ?? "")
       .split(",")
