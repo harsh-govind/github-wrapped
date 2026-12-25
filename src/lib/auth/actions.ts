@@ -39,10 +39,6 @@ export async function leave() {
         create: { id },
         update: {},
       }),
-      prisma.visit.updateMany({
-        where: { watchingId: id },
-        data: { watchingId: null },
-      }),
       prisma.contribution.deleteMany({ where: { developerId: id } }),
       prisma.commit.deleteMany({ where: { developerId: id } }),
       prisma.pastYear.deleteMany({ where: { developerId: id } }),

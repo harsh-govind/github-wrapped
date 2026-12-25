@@ -1,29 +1,21 @@
 import "server-only";
 
-import { HERE_FOR, LATEST_RECAPS, WEEK_MS } from "@/constants";
+import { HERE_FOR, WEEK_MS } from "@/constants";
 import { prisma } from "@/lib/db/prisma";
-import { findDeveloper } from "@/lib/leaderboard/data";
 import { placeOf } from "@/lib/live/zones";
 import type { CheckIn, Live, LivePlace } from "@/types";
 
-export async function checkIn({ id, zone, login }: CheckIn): Promise<void> {
+export async function checkIn({
+  id,
+  zone,
+  isWatching,
+}: CheckIn): Promise<void> {
   const seenAt = new Date();
-  const [developer, visit] = await Promise.all([
-    login ? findDeveloper(login) : null,
-    prisma.visit.findUnique({ where: { id }, select: { watchingId: true } }),
-  ]);
-  const watchingId = developer?.id ?? null;
   await prisma.visit.upsert({
     where: { id },
-    create: { id, zone: placeOf(zone) ? zone : "", seenAt, watchingId },
-    update: { seenAt, watchingId },
+    create: { id, zone: placeOf(zone) ? zone : "", seenAt, isWatching },
+    update: { seenAt, isWatching },
   });
-  if (watchingId !== null && visit?.watchingId !== watchingId) {
-    await prisma.developer.updateMany({
-      where: { id: watchingId },
-      data: { viewedAt: seenAt },
-    });
-  }
 }
 
 export async function readLive(now = Date.now()): Promise<Live> {
@@ -31,20 +23,14 @@ export async function readLive(now = Date.now()): Promise<Live> {
   const present = {
     seenAt: { gt: new Date(now - HERE_FOR) },
   };
-  const [week, here, watching, latest, people] = await Promise.all([
+  const [week, here, watching, people] = await Promise.all([
     prisma.visit.groupBy({
       by: ["zone"],
       _count: true,
       where: { seenAt: { gt: since } },
     }),
     prisma.visit.groupBy({ by: ["zone"], _count: true, where: present }),
-    prisma.visit.count({ where: { ...present, watchingId: { not: null } } }),
-    prisma.developer.findMany({
-      where: { viewedAt: { not: null } },
-      orderBy: { viewedAt: "desc" },
-      take: LATEST_RECAPS,
-      select: { id: true, login: true, viewedAt: true },
-    }),
+    prisma.visit.count({ where: { ...present, isWatching: true } }),
     prisma.developer.count(),
     prisma.visit.deleteMany({ where: { seenAt: { lt: since } } }),
   ]);
@@ -70,10 +56,5 @@ export async function readLive(now = Date.now()): Promise<Live> {
     week: sum(week),
     people,
     places: [...places.values()].sort((a, b) => b.week - a.week),
-    latest: latest.map(({ id, login, viewedAt }) => ({
-      id,
-      login,
-      secondsAgo: Math.max(0, Math.round((now - viewedAt!.getTime()) / 1000)),
-    })),
   };
 }

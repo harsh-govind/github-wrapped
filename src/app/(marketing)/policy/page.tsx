@@ -50,9 +50,9 @@ export default function PolicyPage() {
             </p>
             <p>
               That person also joins the public leaderboard, whoever looked them
-              up. For them we keep their GitHub id, username, display name, when
-              their recap was last opened, and how many contributions GitHub
-              shows for each day since {YEARS.at(-1)}. We don’t keep who looked.
+              up. For them we keep their GitHub id, username, display name, and
+              how many contributions GitHub shows for each day since{" "}
+              {YEARS.at(-1)}. We don’t keep who looked.
             </p>
             <p>
               GitHub’s contribution count can include private work if the person
@@ -112,12 +112,13 @@ export default function PolicyPage() {
           <div>
             <p>
               While a page is open, it tells us every 20 seconds that someone is
-              there, which recap is open, and your device’s time zone. The time
-              zone is where the dot on the globe comes from: “Asia/Kolkata” is a
-              dot in India, wherever in India you are. We don’t look up your
-              location or keep your IP address. It is tied to a random number
-              that lasts until you close the tab, not to your account, and is
-              deleted after a week.
+              there, whether they are watching a recap, and the device’s time
+              zone. We aren’t told whose recap it is. The time zone gives us the
+              country, which is all we show: “Asia/Kolkata” is a dot in India,
+              wherever in India you are. We don’t look up your location or keep
+              your IP address. It is tied to a random number that lasts until
+              you close the tab, not to your account, and is deleted after a
+              week.
             </p>
           </div>
         </Scrub>

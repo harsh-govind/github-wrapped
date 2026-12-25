@@ -1,5 +1,4 @@
 import { LIVE_SHARED_FOR, VISIT_ID_PATTERN } from "@/constants";
-import { isUsername } from "@/lib/github/username";
 import { checkIn, readLive } from "@/lib/live/data";
 import { placeOf } from "@/lib/live/zones";
 import { isSameOrigin, readBody } from "@/lib/utils/request";
@@ -20,7 +19,7 @@ function readShared() {
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return new Response(null, { status: 403 });
-  const { id, zone, login } = await readBody(request);
+  const { id, zone, isWatching } = await readBody(request);
   if (
     typeof id !== "string" ||
     typeof zone !== "string" ||
@@ -28,11 +27,7 @@ export async function POST(request: Request) {
   ) {
     return new Response(null, { status: 400 });
   }
-  await checkIn({
-    id,
-    zone,
-    login: typeof login === "string" && isUsername(login) ? login : null,
-  });
+  await checkIn({ id, zone, isWatching: isWatching === true });
   return Response.json(
     { ...(await readShared()), you: placeOf(zone) ?? null },
     { headers: { "Cache-Control": "no-store" } },

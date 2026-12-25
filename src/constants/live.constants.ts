@@ -10,8 +10,8 @@ export const HERE_FOR = 50_000;
 
 export const WEEK_MS = 7 * 86_400_000;
 
-export const LATEST_RECAPS = 16;
-
 export const LIVE_SHARED_FOR = 2_000;
 
 export const VISIT_ID_PATTERN = /^[a-z0-9]{16,40}$/;
+
+export const LIVE_COUNTRIES = 2;

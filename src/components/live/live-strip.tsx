@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { number } from "@/lib/utils/dates";
-import { Avatar } from "@/components/common/avatar";
+import { countryName } from "@/lib/live/country";
 import type { LiveState } from "@/types";
-import { CHECK_IN_EVERY, PAGES } from "@/constants";
+import { CHECK_IN_EVERY, LIVE_COUNTRIES, PAGES } from "@/constants";
 
 let state: LiveState | null = null;
 const listeners = new Set<() => void>();
@@ -41,7 +40,7 @@ function tabId() {
   return tab;
 }
 
-async function checkIn(login: string | null, signal: AbortSignal) {
+async function checkIn(isWatching: boolean, signal: AbortSignal) {
   try {
     const response = await fetch("/api/live", {
       method: "POST",
@@ -50,7 +49,7 @@ async function checkIn(login: string | null, signal: AbortSignal) {
       body: JSON.stringify({
         id: tabId(),
         zone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? "",
-        login,
+        isWatching,
       }),
     });
     if (!response.ok) return;
@@ -59,24 +58,15 @@ async function checkIn(login: string | null, signal: AbortSignal) {
   } catch {}
 }
 
-export const ago = (seconds: number) =>
-  seconds < 60
-    ? "just now"
-    : seconds < 3600
-      ? `${Math.floor(seconds / 60)} min ago`
-      : seconds < 86_400
-        ? `${Math.floor(seconds / 3600)} h ago`
-        : `${Math.floor(seconds / 86_400)} d ago`;
-
 export function LiveStrip() {
   const live = useLive();
   const [, first, ...rest] = usePathname().split("/");
-  const login = first && rest.length === 0 && !PAGES.has(first) ? first : null;
+  const isWatching = Boolean(first) && rest.length === 0 && !PAGES.has(first);
 
   useEffect(() => {
     const leaving = new AbortController();
     const beat = () => {
-      if (!document.hidden) void checkIn(login, leaving.signal);
+      if (!document.hidden) void checkIn(isWatching, leaving.signal);
     };
     beat();
     const soon = setTimeout(beat, 5000);
@@ -88,9 +78,13 @@ export function LiveStrip() {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", beat);
     };
-  }, [login]);
+  }, [isWatching]);
 
-  const latest = live?.latest[0];
+  const countries = [
+    ...new Set(
+      live?.places.filter(({ now }) => now > 0).map(({ country }) => country),
+    ),
+  ].map(countryName);
   const here = Math.max(1, live?.here ?? 1);
   return (
     <aside className="live" aria-label="Live">
@@ -106,16 +100,12 @@ export function LiveStrip() {
                 </span>
               )}
             </p>
-            {latest && (
-              <Link
-                key={latest.login}
-                href={`/${latest.login}`}
-                prefetch={false}
-              >
-                <span className="live-label">Latest recap</span>{" "}
-                <Avatar id={latest.id} size={18} /> <b>{latest.login}</b>{" "}
-                <span>{ago(latest.secondsAgo)}</span>
-              </Link>
+            {countries.length > 0 && (
+              <p className="live-countries">
+                From {countries.slice(0, LIVE_COUNTRIES).join(", ")}
+                {countries.length > LIVE_COUNTRIES &&
+                  ` and ${countries.length - LIVE_COUNTRIES} more`}
+              </p>
             )}
           </>
         )}

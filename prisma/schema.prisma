@@ -78,7 +78,6 @@ model Developer {
   name           String
   joinedAt       DateTime?
   calendarReadAt DateTime?
-  viewedAt       DateTime?
   commitScope    String?
   commitScopeAt  DateTime?
   commitsReadAt  DateTime?
@@ -90,7 +89,6 @@ model Developer {
   pastYears      PastYear[]
 
   @@index([loginKey])
-  @@index([viewedAt])
   @@index([calendarReadAt])
   @@map("developer")
 }
@@ -141,7 +139,7 @@ model Visit {
   id         String   @id
   zone       String
   seenAt     DateTime
-  watchingId Int?
+  isWatching Boolean  @default(false)
 
   @@index([seenAt])
   @@map("visit")

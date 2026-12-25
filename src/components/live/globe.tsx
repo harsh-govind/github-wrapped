@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { countryName } from "@/lib/live/country";
 import { landPoints } from "@/lib/live/land";
 import type { GlobeProps, Vector } from "@/types";
 import { GLOBE_RADIANS, GLOBE_SHADES, GLOBE_SPIN } from "@/constants";
-
-const names = new Intl.DisplayNames("en", { type: "region" });
 
 const vector = (lat: number, lon: number): Vector => {
   const [a, b] = [lat * GLOBE_RADIANS, lon * GLOBE_RADIANS];
@@ -145,8 +144,7 @@ export function Globe({ places, you }: GlobeProps) {
           }
         }
         pen!.globalAlpha = 1;
-        const mine = you?.lat === place.lat && you.lon === place.lon;
-        const name = mine ? "You" : (names.of(place.country) ?? place.country);
+        const name = countryName(place.country);
         const text = place.now > 1 ? `${name}, ${place.now} now` : name;
         const width = pen!.measureText(text).width;
         const from = tx + 12 + width > size ? tx - 12 - width : tx + 12;

@@ -18,7 +18,7 @@ async function readRhythms(): Promise<Rhythm[]> {
   "use cache";
   cacheLife(TWIN_CACHE_LIFE);
   const developers = await prisma.developer.findMany({
-    orderBy: { viewedAt: { sort: "desc", nulls: "last" } },
+    orderBy: { calendarReadAt: { sort: "desc", nulls: "last" } },
     take: TWIN_CANDIDATES,
     select: { id: true, login: true },
   });

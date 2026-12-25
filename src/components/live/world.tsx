@@ -1,14 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { number, plural } from "@/lib/utils/dates";
-import { Avatar } from "@/components/common/avatar";
 import { Bars } from "@/components/common/bars";
 import { Globe } from "@/components/live/globe";
-import { ago, useLive } from "@/components/live/live-strip";
+import { useLive } from "@/components/live/live-strip";
+import { countryName } from "@/lib/live/country";
 import { Scrub } from "@/components/common/scrub";
-
-const names = new Intl.DisplayNames("en", { type: "region" });
 
 export function World() {
   const live = useLive();
@@ -34,29 +31,10 @@ export function World() {
                 title="Where from"
                 note="Visits this week"
                 rows={top.slice(0, 5).map(([code, value]) => ({
-                  label: names.of(code) ?? code,
+                  label: countryName(code),
                   value,
                 }))}
               />
-            )}
-            {live.latest.length > 0 && (
-              <section className="latest">
-                <h3>Latest recaps</h3>
-                <ul>
-                  {live.latest.map(({ id, login, secondsAgo }) => (
-                    <li key={id}>
-                      <Link
-                        href={`/${login}`}
-                        prefetch={false}
-                        title={`${login}, ${ago(secondsAgo)}`}
-                        aria-label={`${login}, ${ago(secondsAgo)}`}
-                      >
-                        <Avatar id={id} size={40} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
             )}
           </>
         )}

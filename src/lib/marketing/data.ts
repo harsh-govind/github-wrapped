@@ -94,24 +94,20 @@ export async function featuredDevelopers(version: string): Promise<Featured[]> {
 export async function wallOfDevelopers(version: string) {
   "use cache";
   cacheLife(BOARD_CACHE_LIFE);
-  const developers = await prisma.developer.findMany({
-    orderBy: { viewedAt: { sort: "desc", nulls: "last" } },
-    take: WALL_SIZE,
-    select: { id: true, login: true },
-  });
   const sums = await prisma.contribution.groupBy({
     by: ["developerId"],
     _sum: { count: true },
-    where: {
-      day: thisYear(),
-      developerId: { in: developers.map(({ id }) => id) },
-    },
+    where: { day: thisYear() },
+    orderBy: { _sum: { count: "desc" } },
+    take: WALL_SIZE,
   });
-  const counts = new Map(
-    sums.map(({ developerId, _sum }) => [developerId, _sum.count ?? 0]),
-  );
-  return developers.flatMap((developer) => {
-    const count = counts.get(developer.id) ?? 0;
-    return count ? [{ ...developer, count }] : [];
+  const developers = await prisma.developer.findMany({
+    where: { id: { in: sums.map(({ developerId }) => developerId) } },
+    select: { id: true, login: true },
+  });
+  const logins = new Map(developers.map(({ id, login }) => [id, login]));
+  return sums.flatMap(({ developerId, _sum }) => {
+    const login = logins.get(developerId);
+    return login ? [{ id: developerId, login, count: _sum.count ?? 0 }] : [];
   });
 }

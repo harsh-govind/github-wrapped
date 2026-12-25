@@ -8,7 +8,7 @@ import { prisma } from "@/lib/db/prisma";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const developers = await prisma.developer.findMany({
-    orderBy: { viewedAt: { sort: "desc", nulls: "last" } },
+    orderBy: { id: "asc" },
     take: SITEMAP_RECAPS,
     select: { login: true, calendarReadAt: true },
   });

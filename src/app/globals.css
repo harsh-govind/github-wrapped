@@ -206,26 +206,13 @@ fieldset {
   background: var(--green);
   vertical-align: 1px;
 }
-.live a {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.live a b {
+.live-countries {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.live a:hover b {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .live p > i {
     animation: ping 2s infinite;
-  }
-  .live a {
-    animation: arrive 500ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 @keyframes ping {
@@ -235,12 +222,6 @@ fieldset {
   70%,
   to {
     box-shadow: 0 0 0 7px transparent;
-  }
-}
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
   }
 }
 
@@ -590,25 +571,6 @@ fieldset {
   font-size: clamp(2rem, 3.7vw, 2.9rem);
 }
 .world .bars,
-.latest {
-  max-width: 340px;
-}
-.latest {
-  margin-top: 26px;
-}
-.latest ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-}
-.latest a {
-  display: block;
-  transition: translate 200ms;
-}
-.latest a:hover {
-  translate: 0 -4px;
-}
 .globe {
   display: block;
   width: 100%;
@@ -1994,7 +1956,6 @@ a.cell:not([aria-current]):hover {
     display: none;
   }
   .live p span,
-  .live-label,
   .wide-only {
     display: none;
   }
