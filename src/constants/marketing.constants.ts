@@ -61,9 +61,9 @@ export const FAQS: Faq[] = [
 ];
 
 export const SAMPLE_CARDS = [
-  "/samples/card-blue.webp",
-  "/samples/card-green.webp",
-  "/samples/card-violet.webp",
+  "/samples/torvalds.webp",
+  "/samples/gaearon.webp",
+  "/samples/harsh-govind.webp",
 ];
 
 export const SAMPLE_SEALS = [

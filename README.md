@@ -116,7 +116,7 @@ Change `YEAR` in `src/constants/app.constants.ts`.
 
 Any host that runs Next.js works. On one without a lasting disk, such as Vercel, use a hosted libSQL
 database and run `pnpm db:migrate` with its address before each release. The live site's GitHub OAuth app
-needs the callback `https://<your domain>/auth/callback`.
+needs the callback `https://<your domain>/auth/callback/github`.
 
 If you run your own copy, change `APP_HOST`, the name and the policy page: they describe this site.
 
