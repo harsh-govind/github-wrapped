@@ -76,18 +76,17 @@ export async function featuredDevelopers(version: string): Promise<Featured[]> {
       contributions: { where: { day: thisYear() } },
     },
   });
-  return FEATURED.flatMap(({ login, known }) => {
+  return FEATURED.map(({ login, known }) => {
     const found = developers.find(({ loginKey }) => loginKey === login);
-    if (!found) return [];
     const shape = new Array<number>(26).fill(0);
     let count = 0;
-    for (const { day, count: amount } of found.contributions) {
+    for (const { day, count: amount } of found?.contributions ?? []) {
       const at =
         (Date.parse(day) - Date.parse(`${YEAR}-01-01`)) / (14 * 86_400_000);
       shape[Math.min(25, Math.floor(at))] += amount;
       count += amount;
     }
-    return [{ id: found.id, login: found.login, known, count, shape }];
+    return { login: found?.login ?? login, known, count, shape };
   });
 }
 

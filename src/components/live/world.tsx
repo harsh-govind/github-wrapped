@@ -22,7 +22,8 @@ export function World() {
         {live && (
           <>
             <p className="lead">
-              {plural(live.people, "developer")} on the leaderboard.{" "}
+              {live.people > 0 &&
+                `${plural(live.people, "developer")} on the leaderboard. `}
               {plural(live.week, "visit")} this week
               {top.length > 1 && ` from ${number(top.length)} countries`}.
             </p>

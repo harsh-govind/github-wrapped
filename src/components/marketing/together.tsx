@@ -1,7 +1,8 @@
 import { connection } from "next/server";
 
+import { Scrub } from "@/components/common/scrub";
 import { Heatmap } from "@/components/recap/heatmap";
-import { YEAR } from "@/constants";
+import { TOGETHER_MINIMUM, YEAR } from "@/constants";
 import { boardVersion } from "@/lib/leaderboard/cached";
 import { boardTotals } from "@/lib/marketing/data";
 import { longDate, number } from "@/lib/utils/dates";
@@ -10,6 +11,7 @@ import { currentDay } from "@/lib/utils/edition";
 export async function Together() {
   await connection();
   const totals = await boardTotals(await boardVersion(), currentDay());
+  if (totals.developers < TOGETHER_MINIMUM) return null;
   const facts = [
     [
       number(totals.total),
@@ -23,7 +25,10 @@ export async function Together() {
     [`${Math.round(totals.weekendShare * 100)}%`, "made on weekends"],
   ];
   return (
-    <>
+    <Scrub className="scene part">
+      <h2>
+        Everyone’s {YEAR}, <span>added together.</span>
+      </h2>
       <dl className="big-facts">
         {facts.map(([value, label]) => (
           <div key={label}>
@@ -33,6 +38,6 @@ export async function Together() {
         ))}
       </dl>
       <Heatmap year={YEAR} days={totals.days} />
-    </>
+    </Scrub>
   );
 }

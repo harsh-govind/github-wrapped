@@ -72,3 +72,7 @@ export const SAMPLE_SEALS = [
   { family: 4, level: 4, value: 250 },
   { family: 8, level: 2, value: 30 },
 ];
+
+export const WALL_MINIMUM = 8;
+
+export const TOGETHER_MINIMUM = 3;

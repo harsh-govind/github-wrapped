@@ -76,14 +76,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
         </Suspense>
       </Scrub>
 
-      <Scrub className="scene part">
-        <h2>
-          Everyone’s {YEAR}, <span>added together.</span>
-        </h2>
-        <Suspense fallback={<div className="together-space" />}>
-          <Together />
-        </Suspense>
-      </Scrub>
+      <Suspense>
+        <Together />
+      </Suspense>
 
       <Scrub className="scene part">
         <h2>

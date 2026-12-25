@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 
 import { Avatar } from "@/components/common/avatar";
+import { WALL_MINIMUM } from "@/constants";
 import { boardVersion } from "@/lib/leaderboard/cached";
 import { wallOfDevelopers } from "@/lib/marketing/data";
 import { number } from "@/lib/utils/dates";
@@ -10,7 +11,9 @@ import type { WallProps } from "@/types";
 export async function Wall() {
   await connection();
   const developers = await wallOfDevelopers(await boardVersion());
-  if (developers.length < 8) return null;
+  if (developers.length < WALL_MINIMUM) {
+    return <div className="wall" aria-hidden="true" />;
+  }
   const half = Math.ceil(developers.length / 2);
   return (
     <section className="wall" aria-label="Developers on the leaderboard">

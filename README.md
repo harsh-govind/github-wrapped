@@ -61,21 +61,20 @@ first start. Fill in the rest when you need it.
 
 ### Commands
 
-| Command                                      | What it does                                           |
-| -------------------------------------------- | ------------------------------------------------------ |
-| `pnpm dev`                                   | Updates the database and starts the site               |
-| `pnpm build`, `pnpm start`                   | Production build, then serve it                        |
-| `pnpm test`                                  | Unit tests, on a temporary database                    |
-| `pnpm lint`, `pnpm typecheck`, `pnpm format` | Code checks                                            |
-| `pnpm db:migrate`                            | Applies new migrations                                 |
-| `pnpm db:seed`                               | Adds about 50 well-known developers to the leaderboard |
+| Command                                      | What it does                             |
+| -------------------------------------------- | ---------------------------------------- |
+| `pnpm dev`                                   | Updates the database and starts the site |
+| `pnpm build`, `pnpm start`                   | Production build, then serve it          |
+| `pnpm test`                                  | Unit tests, on a temporary database      |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format` | Code checks                              |
+| `pnpm db:migrate`                            | Applies new migrations                   |
 
 ## How it's built
 
 Next.js 16, React 19, TypeScript, Prisma 7 on libSQL, Better Auth, three.js and Remotion.
 
 ```
-prisma/            schema, migrations and seed
+prisma/            schema and migrations
 public/            logo, icons and sample cards
 src/app/           pages and routes, grouped by area
 src/components/    components, one folder per area

@@ -2318,9 +2318,6 @@ a.cell:not([aria-current]):hover {
 .big-facts dt {
   color: var(--muted);
 }
-.together-space {
-  min-height: 260px;
-}
 
 .questions {
   max-width: 760px;
@@ -2677,4 +2674,9 @@ a.cell:not([aria-current]):hover {
   .opening .lane:nth-child(2) {
     display: none;
   }
+}
+.featured-play {
+  margin-top: 16px;
+  color: var(--green);
+  font-weight: 500;
 }

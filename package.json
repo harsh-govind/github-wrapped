@@ -18,8 +18,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "test": "node --conditions=react-server --import tsx --test \"src/**/*.test.ts\"",
-    "db:migrate": "tsx prisma/migrate.ts",
-    "db:seed": "node --conditions=react-server --import tsx prisma/seed/seed-developers.ts"
+    "db:migrate": "tsx prisma/migrate.ts"
   },
   "dependencies": {
     "@better-auth/prisma-adapter": "^1.7.31",

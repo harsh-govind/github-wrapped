@@ -1,7 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 
-import { Avatar } from "@/components/common/avatar";
+import { YEAR } from "@/constants";
 import { boardVersion } from "@/lib/leaderboard/cached";
 import { featuredDevelopers } from "@/lib/marketing/data";
 import { number } from "@/lib/utils/dates";
@@ -11,25 +12,38 @@ export async function Featured() {
   const developers = await featuredDevelopers(await boardVersion());
   return (
     <ul className="featured">
-      {developers.map(({ id, login, known, count, shape }) => {
+      {developers.map(({ login, known, count, shape }) => {
         const peak = Math.max(1, ...shape);
         return (
-          <li key={id}>
+          <li key={login}>
             <Link href={`/${login}`} prefetch={false}>
-              <Avatar id={id} size={44} />
+              <Image
+                className="avatar"
+                src={`https://github.com/${login}.png?size=88`}
+                width={44}
+                height={44}
+                alt=""
+                unoptimized
+              />
               <strong>{login}</strong>
               <small>{known}</small>
-              <span className="row-shape" aria-hidden="true">
-                {shape.map((value, i) => (
-                  <i
-                    key={i}
-                    style={{
-                      height: `${value ? Math.max(8, (value / peak) * 100) : 0}%`,
-                    }}
-                  />
-                ))}
-              </span>
-              <b>{number(count)}</b>
+              {count > 0 ? (
+                <>
+                  <span className="row-shape" aria-hidden="true">
+                    {shape.map((value, i) => (
+                      <i
+                        key={i}
+                        style={{
+                          height: `${value ? Math.max(8, (value / peak) * 100) : 0}%`,
+                        }}
+                      />
+                    ))}
+                  </span>
+                  <b>{number(count)}</b>
+                </>
+              ) : (
+                <span className="featured-play">Play {YEAR}</span>
+              )}
             </Link>
           </li>
         );

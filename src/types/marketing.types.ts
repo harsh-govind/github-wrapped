@@ -3,7 +3,6 @@ import type { Day, RankingRow } from "@/types";
 export type FeaturedDeveloper = { login: string; known: string };
 
 export type Featured = FeaturedDeveloper & {
-  id: number;
   count: number;
   shape: number[];
 };
