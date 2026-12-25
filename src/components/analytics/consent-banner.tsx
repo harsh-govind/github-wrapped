@@ -11,9 +11,8 @@ export function ConsentBanner() {
   return (
     <aside className="nudge consent" aria-label="Cookies">
       <p>
-        <b>Can we record your visit?</b> PostHog and Microsoft Clarity use
-        cookies to show us what works and what breaks.{" "}
-        <Link href="/policy">Read the policy</Link>
+        <b>Can we record your visit?</b> Cookies help us see what works and what
+        breaks. <Link href="/policy">Read the policy</Link>
       </p>
       <span>
         <button
