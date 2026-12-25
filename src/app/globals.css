@@ -2680,3 +2680,44 @@ a.cell:not([aria-current]):hover {
   color: var(--green);
   font-weight: 500;
 }
+
+.owner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 72px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: #0c0c0e;
+  scroll-margin-top: 40svh;
+}
+.owner p {
+  flex: 1 1 320px;
+  color: var(--muted);
+}
+.owner b {
+  color: var(--text);
+  font-weight: 600;
+}
+.owner form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.owner [role="status"] {
+  color: var(--green);
+}
+.owner [role="status"]:empty {
+  display: none;
+}
+.owner [data-error] {
+  color: #ff9d8a;
+}
+.owner .leave {
+  min-height: 38px;
+  color: var(--muted);
+}
+.owner .leave:hover {
+  color: #ff9d8a;
+}

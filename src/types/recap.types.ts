@@ -181,3 +181,7 @@ export type Twin = {
 export type TypeAndTwinProps = { data: Year };
 
 export type CardTheme = { name: string; accent: string; levels: string[] };
+
+export type RefreshState = { message: string; isError: boolean } | null;
+
+export type OwnerPanelProps = { id: number | null; login: string };

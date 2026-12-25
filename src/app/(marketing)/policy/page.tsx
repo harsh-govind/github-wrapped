@@ -99,11 +99,12 @@ export default function PolicyPage() {
           <div>
             <p>
               If someone else looked you up, sign in first, so we know it’s you.
-              Then open the menu with your username and choose “Leave the
-              leaderboard”. That deletes everything above straight away,
-              including your wins. We keep only your GitHub id, so that looking
-              you up again doesn’t add you back. Messages already in our logs
-              stay there. You can also remove this app’s access in your GitHub
+              Then choose “Leave the leaderboard” on your recap or in the menu
+              with your username. That deletes everything above straight away,
+              including your wins. Nobody else can do this for you, or refresh
+              your recap. We keep only your GitHub id, so that looking you up
+              again doesn’t add you back. Messages already in our logs stay
+              there. You can also remove this app’s access in your GitHub
               settings, under Applications.
             </p>
           </div>
@@ -148,13 +149,13 @@ export default function PolicyPage() {
           <div>
             <p>
               Some events are sent to a private Discord channel, so we notice
-              when something breaks: a sign-in or someone leaving, a new name on
-              the leaderboard, a comparison, a card or video being made or
-              shared, a click on the star button, and errors. They hold the
-              GitHub username involved, the page, and for clicks your browser
-              and system, such as “Safari on iPhone”. If you’re not signed in,
-              they don’t say who you are. They never hold your IP address or
-              location.
+              when something breaks: a sign-in, a refresh or someone leaving, a
+              new name on the leaderboard, a comparison, a card or video being
+              made or shared, a click on the star button, and errors. They hold
+              the GitHub username involved, the page, and for clicks your
+              browser and system, such as “Safari on iPhone”. If you’re not
+              signed in, they don’t say who you are. They never hold your IP
+              address or location.
             </p>
           </div>
         </Scrub>

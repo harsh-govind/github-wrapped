@@ -2,6 +2,7 @@ export type LogKind =
   | "signed_up"
   | "signed_in"
   | "left"
+  | "refreshed"
   | "developer_added"
   | "compared"
   | "card_shared"

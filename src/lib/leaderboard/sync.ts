@@ -100,6 +100,7 @@ export async function isHidden(id: number): Promise<boolean> {
 export async function recordDeveloper(
   { id, login, name }: Person,
   days: DayCounts,
+  isForced = false,
 ): Promise<boolean> {
   const [hidden, known] = await Promise.all([
     prisma.hiddenDeveloper.findUnique({ where: { id } }),
@@ -111,7 +112,9 @@ export async function recordDeveloper(
   if (hidden) return false;
   const loginKey = login.toLowerCase();
   const isRecent =
-    known?.calendarReadAt && known.calendarReadAt > ago(60 * MINUTE_MS);
+    !isForced &&
+    known?.calendarReadAt &&
+    known.calendarReadAt > ago(60 * MINUTE_MS);
   await prisma.$transaction([
     prisma.developer.upsert({
       where: { id },

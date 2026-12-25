@@ -105,3 +105,10 @@ export const loadYear = cache(async (username: string): Promise<YearResult> => {
   }
   return toResult(saved.parts, true);
 });
+
+export async function refreshYear(username: string): Promise<YearResult> {
+  const saved = await readRecap(username);
+  const fresh = await fetchYear(username, saved?.parts ?? null);
+  if (fresh.ok && !fresh.isSaved) await rememberRecap(fresh.data, true);
+  return fresh;
+}

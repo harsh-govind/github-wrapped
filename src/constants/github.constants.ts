@@ -41,3 +41,5 @@ export const GITHUB_PAGES = new Set([
   "topics",
   "trending",
 ]);
+
+export const githubTag = (login: string) => `github:${login.toLowerCase()}`;

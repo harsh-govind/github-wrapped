@@ -3,11 +3,13 @@ import "server-only";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { revalidateTag } from "next/cache";
 import { after } from "next/server";
 
 import {
   APP_NAME,
   AUTH_BASE_PATH,
+  githubTag,
   NO_REPLY_DOMAIN,
   SESSION_CACHE_SECONDS,
   SESSION_REFRESH_SECONDS,
@@ -18,6 +20,7 @@ import { AUTH_URL } from "@/lib/app-url";
 import { joinLeaderboard } from "@/lib/auth/join";
 import { prisma } from "@/lib/db/prisma";
 import { api } from "@/lib/github/client";
+import { refreshYear } from "@/lib/recap/data";
 import { syncNewcomer } from "@/lib/leaderboard/sync";
 import { dayOf } from "@/lib/utils/dates";
 import type { GithubProfile } from "better-auth/social-providers";
@@ -55,9 +58,11 @@ function createAuth() {
           const id = Number(profile.id);
           const name = profile.name?.trim() || login;
           await joinLeaderboard({ id, login, name });
-          after(() =>
-            syncNewcomer(id, `${dayOf(Date.now()).slice(0, 7)}-01`, auth),
-          );
+          revalidateTag(githubTag(login), { expire: 0 });
+          after(async () => {
+            await refreshYear(login);
+            await syncNewcomer(id, `${dayOf(Date.now()).slice(0, 7)}-01`, auth);
+          });
           return {
             user: {
               name,

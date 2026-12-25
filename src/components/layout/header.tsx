@@ -94,6 +94,9 @@ async function Account() {
       }
     >
       {pages}
+      <Link href={`/${me.login}#owner`} prefetch={false}>
+        Refresh my data
+      </Link>
       <form action={signOut}>
         <button>Sign out</button>
       </form>

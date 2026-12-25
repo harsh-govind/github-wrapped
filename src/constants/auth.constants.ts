@@ -9,3 +9,5 @@ export const SESSION_CACHE_SECONDS = 300;
 export const NO_REPLY_DOMAIN = "users.noreply.github.com";
 
 export const SIGN_IN_ERROR_URL = "/?signin=failed";
+
+export const PROFILE_PATH_PATTERN = /^\/[a-z\d][a-z\d-]{0,38}$/i;

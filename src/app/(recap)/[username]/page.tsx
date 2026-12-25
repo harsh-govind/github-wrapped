@@ -14,6 +14,7 @@ import { findPersona } from "@/lib/recap/persona";
 import { recapSchema } from "@/lib/seo/schema";
 import { Heatmap } from "@/components/recap/heatmap";
 import { Lookup } from "@/components/recap/lookup";
+import { OwnerPanel } from "@/components/recap/owner-panel";
 import { Roadmap } from "@/components/recap/roadmap";
 import { Scrub } from "@/components/common/scrub";
 import { Seal } from "@/components/recap/seal";
@@ -206,6 +207,10 @@ export default async function RecapPage({ params }: RecapPageProps) {
         <Heatmap year={year} days={days} />
         <Details data={data} />
       </Scrub>
+
+      <section className="scene">
+        <OwnerPanel id={profile.id} login={profile.login} />
+      </section>
 
       <Scrub className="scene end-scene">
         <h2>

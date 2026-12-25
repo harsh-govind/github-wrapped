@@ -91,3 +91,5 @@ export const RECAP_FRESH_FOR = 60 * 60_000;
 export const RECAP_USABLE_FOR = 24 * 60 * 60_000;
 
 export const RECAP_RETRY_AFTER = 60_000;
+
+export const REFRESH_WAIT = 2 * 60_000;

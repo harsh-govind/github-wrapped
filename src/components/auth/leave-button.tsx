@@ -3,6 +3,7 @@
 export function LeaveButton() {
   return (
     <button
+      className="leave"
       onClick={(event) => {
         if (
           !confirm(

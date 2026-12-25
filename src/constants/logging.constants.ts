@@ -3,6 +3,7 @@ import type { LogKind, LogStyle } from "@/types";
 export const LOG_STYLES: Record<LogKind, LogStyle> = {
   signed_up: { title: "New sign-up", color: 0x6df0a8 },
   signed_in: { title: "Signed in", color: 0x2fb872 },
+  refreshed: { title: "Refreshed their recap", color: 0x2fb872 },
   left: { title: "Left the leaderboard", color: 0xffb454 },
   developer_added: { title: "New on the leaderboard", color: 0x6df0a8 },
   compared: { title: "Compared", color: 0x7aa2ff },

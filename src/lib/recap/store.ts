@@ -31,10 +31,13 @@ const slim = ({ profile, days, repos, pulls, commits }: Year): RecapParts => ({
     })) ?? null,
 });
 
-export async function rememberRecap(year: Year): Promise<void> {
+export async function rememberRecap(
+  year: Year,
+  isForced = false,
+): Promise<void> {
   const { id, login, name, kind } = year.profile;
   if (id === null || kind !== "User") return;
-  await recordDeveloper({ id, login, name }, year.days);
+  await recordDeveloper({ id, login, name }, year.days, isForced);
   if (!(await prisma.developer.count({ where: { id } }))) return;
   const saved = { year: YEAR, data: slim(year), savedAt: new Date() };
   await prisma.recap.upsert({

@@ -1,4 +1,6 @@
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
+
+import { githubTag } from "@/constants";
 import {
   api,
   commitScope,
@@ -40,6 +42,7 @@ async function settle<T>(load: () => Promise<T>): Promise<Result<T>> {
 
 export async function getProfile(login: string): Promise<Result<Profile>> {
   "use cache";
+  cacheTag(githubTag(login));
   return settle(async () => {
     const user = await api<{
       id: number;
@@ -65,11 +68,13 @@ export async function getCalendar(
   year: number,
 ): Promise<Result<Day[]>> {
   "use cache";
+  cacheTag(githubTag(login));
   return settle(() => fetchCalendar(login, year));
 }
 
 export async function getRepos(login: string): Promise<Result<Repo[]>> {
   "use cache";
+  cacheTag(githubTag(login));
   return settle(async () => {
     type Raw = {
       full_name: string;
@@ -105,6 +110,7 @@ export async function getActivity(
   year: number,
 ): Promise<Result<Activity>> {
   "use cache";
+  cacheTag(githubTag(login));
   return settle(async () => {
     const created = `author:${login} created:${year}-01-01..${year}-12-31`;
     if (hasGraph) {
@@ -175,6 +181,7 @@ export async function getCommits(
   known: RepoCount[] | null,
 ): Promise<Result<Commits>> {
   "use cache";
+  cacheTag(githubTag(login));
   return settle(async () => {
     const counted =
       known && known.reduce((sum, { commits }) => sum + commits, 0);
