@@ -237,17 +237,6 @@ async function Board({ params, searchParams }: LeaderboardPageProps) {
               )}
             </span>
           )}
-          <nav className="years" aria-label="Year">
-            {YEARS.map((y) => (
-              <Link
-                key={y}
-                href={y === YEAR ? "/leaderboard" : `/leaderboard/${y}`}
-                aria-current={y === year ? "page" : undefined}
-              >
-                {y}
-              </Link>
-            ))}
-          </nav>
         </div>
       </header>
 

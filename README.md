@@ -26,7 +26,7 @@ An independent project, not made by, endorsed by or affiliated with GitHub.
 - **Video**: the same film as a 44-second MP4 with a soundtrack, made in the visitor's own browser.
 - **Card**: an image in five colours and two shapes, with a dialog that prepares the post for X.
 - **Compare**: any two people, round by round, and who was ahead when.
-- **Leaderboard**: by year, month, week and day, back to 2022, with a calendar of daily winners.
+- **Leaderboard**: by year, month, week and day, with a calendar of daily winners.
 - **Type and twin**: Night Owl or Marathoner? And who else had a year like yours?
 - **Live**: who is on the site right now, on a globe you can spin.
 - **Terminal**: `curl -L githubwrapped.devs.dev/<username>` prints a recap as text.

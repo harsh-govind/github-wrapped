@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 
-import { SITEMAP_RECAPS, YEAR, YEARS } from "@/constants";
+import { SITEMAP_RECAPS } from "@/constants";
 import { absoluteUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/db/prisma";
 
@@ -20,11 +20,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     { url: absoluteUrl("/compare"), changeFrequency: "monthly", priority: 0.7 },
-    ...YEARS.filter((year) => year !== YEAR).map((year) => ({
-      url: absoluteUrl(`/leaderboard/${year}`),
-      changeFrequency: "weekly" as const,
-      priority: 0.6,
-    })),
     ...developers.map(({ login, calendarReadAt }) => ({
       url: absoluteUrl(`/${login}`),
       lastModified: calendarReadAt ?? undefined,

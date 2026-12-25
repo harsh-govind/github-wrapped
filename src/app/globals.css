@@ -1643,14 +1643,6 @@ main .versus-top h1 {
 .board-bar nav a[aria-current] {
   color: var(--text);
 }
-.board-bar .years {
-  gap: 16px;
-  margin-left: auto;
-}
-.board-bar .years a {
-  font-size: 1.05rem;
-  font-variant-numeric: tabular-nums;
-}
 .steps {
   display: flex;
   gap: 6px;
@@ -1950,9 +1942,6 @@ a.cell:not([aria-current]):hover {
   }
   .calendar {
     width: 100%;
-  }
-  .board-bar .years {
-    margin-left: 0;
   }
   .world {
     grid-template-columns: minmax(0, 1fr);
