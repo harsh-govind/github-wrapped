@@ -1,14 +1,56 @@
 import type { Edit } from "@/types";
-import { BAR, BEAT, CHORDS, ROOTS, SAMPLE_RATE } from "@/constants";
+import {
+  MUSIC_PART_SECONDS,
+  MUSIC_TAIL_SECONDS,
+  BAR,
+  BEAT,
+  CHORDS,
+  ROOTS,
+  SAMPLE_RATE,
+} from "@/constants";
 
 const hertz = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
-export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
+export async function makeSoundtrack(edit: Edit): Promise<Blob> {
+  const { seconds } = edit;
+  const starts = Array.from(
+    { length: Math.ceil(seconds / MUSIC_PART_SECONDS) },
+    (_, i) => i * MUSIC_PART_SECONDS,
+  );
+  const parts = await Promise.all(starts.map((from) => playPart(edit, from)));
+
   const audio = new OfflineAudioContext(
     2,
     Math.ceil(seconds * SAMPLE_RATE),
     SAMPLE_RATE,
   );
+  const master = audio.createDynamicsCompressor();
+  master.threshold.value = -14;
+  master.ratio.value = 4;
+  master.attack.value = 0.004;
+  master.release.value = 0.16;
+  master.connect(audio.destination);
+  parts.forEach((part, i) => {
+    const source = audio.createBufferSource();
+    source.buffer = part;
+    source.connect(master);
+    source.start(starts[i]);
+  });
+  return wav(await audio.startRendering());
+}
+
+async function playPart(
+  { cuts, seconds }: Edit,
+  origin: number,
+): Promise<AudioBuffer> {
+  const audio = new OfflineAudioContext(
+    2,
+    Math.ceil((MUSIC_PART_SECONDS + MUSIC_TAIL_SECONDS) * SAMPLE_RATE),
+    SAMPLE_RATE,
+  );
+  const isHere = (at: number) =>
+    at >= origin && at < origin + MUSIC_PART_SECONDS;
+  const last = seconds - origin;
   const start = (id: string) => cuts.find((cut) => cut.id === id)?.start;
   const drop = cuts[1].start;
   const end = start("end")!;
@@ -22,21 +64,15 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
     data[i] = (seed / 2147483647) * 2 - 1;
   });
 
-  const master = audio.createDynamicsCompressor();
-  master.threshold.value = -14;
-  master.ratio.value = 4;
-  master.attack.value = 0.004;
-  master.release.value = 0.16;
-  master.connect(audio.destination);
   const dry = audio.createGain();
-  dry.connect(master);
+  dry.connect(audio.destination);
   const pumped = audio.createGain();
-  pumped.connect(master);
+  pumped.connect(audio.destination);
   const hall = audio.createConvolver();
   hall.buffer = roomEcho(audio, noise);
   const wet = audio.createGain();
   wet.gain.value = 0.55;
-  hall.connect(wet).connect(master);
+  hall.connect(wet).connect(audio.destination);
 
   const envelope = (
     at: number,
@@ -81,7 +117,9 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
     return node;
   };
 
-  const kick = (at: number) => {
+  const kick = (time: number) => {
+    if (!isHere(time)) return;
+    const at = time - origin;
     const body = tone("sine", 150, at, at + 0.45);
     body.frequency.setValueAtTime(165, at);
     body.frequency.exponentialRampToValueAtTime(44, at + 0.11);
@@ -93,7 +131,9 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
     pumped.gain.setValueAtTime(0.28, at);
     pumped.gain.linearRampToValueAtTime(1, at + BEAT * 0.72);
   };
-  const clap = (at: number) => {
+  const clap = (time: number) => {
+    if (!isHere(time)) return;
+    const at = time - origin;
     for (const late of [0, 0.011, 0.024]) {
       const hit = envelope(
         at + late,
@@ -108,12 +148,17 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
       hit.connect(hall);
     }
   };
-  const hat = (at: number, loud: number, ring: number) =>
+  const hat = (time: number, loud: number, ring: number) => {
+    if (!isHere(time)) return;
+    const at = time - origin;
     hiss(at, at + ring + 0.03)
       .connect(filter("highpass", 8200))
       .connect(envelope(at, loud, 0.001, ring))
       .connect(dry);
-  const bass = (at: number, note: number, length: number) => {
+  };
+  const bass = (time: number, note: number, length: number) => {
+    if (!isHere(time)) return;
+    const at = time - origin;
     const cut = filter("lowpass", 260, 5);
     cut.frequency.setValueAtTime(900, at);
     cut.frequency.exponentialRampToValueAtTime(190, at + 0.16);
@@ -123,13 +168,15 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
     cut.connect(level).connect(pumped);
   };
   const pad = (
-    at: number,
+    time: number,
     notes: number[],
     length: number,
     loud: number,
     from: number,
     to: number,
   ) => {
+    if (!isHere(time)) return;
+    const at = time - origin;
     const cut = filter("lowpass", from, 0.9);
     cut.frequency.setValueAtTime(from, at);
     cut.frequency.exponentialRampToValueAtTime(to, at + length);
@@ -137,10 +184,7 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
     level.gain.setValueAtTime(0, at);
     level.gain.linearRampToValueAtTime(loud, at + Math.min(0.5, length / 4));
     level.gain.setValueAtTime(loud, at + length - 0.1);
-    level.gain.linearRampToValueAtTime(
-      0,
-      Math.min(seconds, at + length + 0.35),
-    );
+    level.gain.linearRampToValueAtTime(0, Math.min(last, at + length + 0.35));
     for (const note of notes) {
       for (const [detune, side] of [
         [-9, -0.7],
@@ -153,7 +197,7 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
           "sawtooth",
           hertz(note),
           at,
-          Math.min(seconds, at + length + 0.4),
+          Math.min(last, at + length + 0.4),
           detune,
         )
           .connect(pan)
@@ -164,7 +208,9 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
     level.connect(pumped);
     level.connect(hall);
   };
-  const pluck = (at: number, note: number, loud: number, bright: number) => {
+  const pluck = (time: number, note: number, loud: number, bright: number) => {
+    if (!isHere(time)) return;
+    const at = time - origin;
     const cut = filter("lowpass", bright, 3);
     cut.frequency.setValueAtTime(bright, at);
     cut.frequency.exponentialRampToValueAtTime(320, at + 0.22);
@@ -178,7 +224,9 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
     pan.connect(pumped);
     pan.connect(hall);
   };
-  const impact = (at: number, loud: number) => {
+  const impact = (time: number, loud: number) => {
+    if (!isHere(time)) return;
+    const at = time - origin;
     const boom = tone("sine", 95, at, at + 1.9);
     boom.frequency.setValueAtTime(105, at);
     boom.frequency.exponentialRampToValueAtTime(30, at + 0.8);
@@ -190,7 +238,9 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
     crash.connect(dry);
     crash.connect(hall);
   };
-  const whoosh = (cut: number, loud: number, lead = 0.42) => {
+  const whoosh = (time: number, loud: number, lead = 0.42) => {
+    if (!isHere(Math.max(0, time - lead))) return;
+    const cut = time - origin;
     const sweep = filter("bandpass", 400, 1.3);
     const from = Math.max(0, cut - lead);
     sweep.frequency.setValueAtTime(350, from);
@@ -206,7 +256,10 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
     level.connect(dry);
     level.connect(hall);
   };
-  const riser = (from: number, until: number) => {
+  const riser = (begin: number, finish: number) => {
+    if (!isHere(begin)) return;
+    const from = begin - origin;
+    const until = finish - origin;
     const sweep = filter("highpass", 300, 1);
     sweep.frequency.setValueAtTime(300, from);
     sweep.frequency.exponentialRampToValueAtTime(7000, until);
@@ -224,7 +277,16 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
     quiet.gain.linearRampToValueAtTime(0, until);
     climb.connect(filter("lowpass", 1800)).connect(quiet).connect(hall);
   };
-  const ticks = (from: number) => {
+  const thump = (time: number) => {
+    if (!isHere(time)) return;
+    const at = time - origin;
+    tone("sine", 52, at, at + 0.5)
+      .connect(envelope(at, 0.3, 0.01, 0.4))
+      .connect(dry);
+  };
+  const ticks = (begin: number) => {
+    if (!isHere(begin)) return;
+    const from = begin - origin;
     for (let i = 0; i < 16; i++) {
       const at = from + 0.9 * (i / 16) ** 1.9;
       tone("sine", 2100 + i * 45, at, at + 0.04)
@@ -264,10 +326,7 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
       [0, 3, 6, 10, 13].forEach((step, i) =>
         pluck(at + (step * BEAT) / 4, chord[(i * 2) % 5] + 24, 0.09, 3200),
       );
-      for (const on of [2, 3])
-        tone("sine", 52, at + on * BEAT, at + on * BEAT + 0.5)
-          .connect(envelope(at + on * BEAT, 0.3, 0.01, 0.4))
-          .connect(dry);
+      for (const on of [2, 3]) thump(at + on * BEAT);
       continue;
     }
     for (let beat = 0; beat < 4; beat++) {
@@ -313,7 +372,7 @@ export async function makeSoundtrack({ cuts, seconds }: Edit): Promise<Blob> {
     pluck(end + (i * BEAT) / 2, note, 0.13, 4600),
   );
 
-  return wav(await audio.startRendering());
+  return audio.startRendering();
 }
 
 function roomEcho(audio: OfflineAudioContext, noise: AudioBuffer) {

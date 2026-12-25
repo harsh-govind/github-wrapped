@@ -14,4 +14,6 @@ export const LIVE_SHARED_FOR = 2_000;
 
 export const VISIT_ID_PATTERN = /^[a-z0-9]{16,40}$/;
 
-export const LIVE_COUNTRIES = 2;
+export const LIVE_COUNTRIES = 6;
+
+export const FLAG_LETTER_OFFSET = 0x1f1e6 - 65;

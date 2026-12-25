@@ -1,15 +1,28 @@
 "use client";
 
-import { Player } from "@remotion/player";
+import { Player, type PlayerRef } from "@remotion/player";
 import { canRenderMediaOnWeb, renderMediaOnWeb } from "@remotion/web-renderer";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { edit as makeEdit } from "@/lib/video/edit";
 import { RecapVideo } from "@/components/video/recap-video";
 import { cheer } from "@/lib/guest/cheer";
 import { trackEvent } from "@/lib/logging/client";
 import { makeSoundtrack } from "@/lib/video/soundtrack";
-import type { RenderJob, Shape, StudioProps } from "@/types";
-import { FPS, VIDEO_SHAPES } from "@/constants";
+import { VideoLoader } from "@/components/video/video-loader";
+import type { Playback, RenderJob, Shape, StudioProps } from "@/types";
+import {
+  FPS,
+  PLAY_ANYWAY_AFTER,
+  PREPARE_MARGIN,
+  VIDEO_SHAPES,
+} from "@/constants";
 
 export default function Studio({
   scenes,
@@ -20,7 +33,10 @@ export default function Studio({
 }: StudioProps) {
   const edit = useMemo(() => makeEdit(scenes), [scenes]);
   const [shape, setShape] = useState<Shape>("wide");
-  const [watching, setWatching] = useState(false);
+  const [playback, setPlayback] = useState<Playback>("idle");
+  const [mounted, setMounted] = useState(false);
+  const player = useRef<PlayerRef>(null);
+  const root = useRef<HTMLDivElement>(null);
   const [sound, setSound] = useState<string | null>(null);
   const [job, setJob] = useState<RenderJob>({ state: "idle" });
   const music = useRef<Promise<string> | null>(null);
@@ -53,13 +69,50 @@ export default function Studio({
     return music.current;
   }
 
+  const prepare = useEffectEvent(() => void getSound().catch(() => {}));
+
+  useEffect(() => {
+    const node = root.current;
+    if (!node) return;
+    const watcher = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        watcher.disconnect();
+        prepare();
+      },
+      { rootMargin: PREPARE_MARGIN },
+    );
+    watcher.observe(node);
+    return () => watcher.disconnect();
+  }, []);
+
   async function watch() {
-    await getSound();
-    setWatching(true);
+    setPlayback("loading");
+    await getSound().catch(() => {});
+    setMounted(true);
   }
 
+  const start = useCallback(() => {
+    player.current?.play();
+    setPlayback("playing");
+  }, []);
+
+  useEffect(() => {
+    if (!mounted || playback !== "loading") return;
+    const timer = setTimeout(start, PLAY_ANYWAY_AFTER);
+    return () => clearTimeout(timer);
+  }, [mounted, playback, start]);
+
+  function changeShape(next: Shape) {
+    setShape(next);
+    if (mounted) setPlayback("loading");
+  }
+
+  const watchedProps = { ...inputProps, onReady: start };
+
   async function make() {
-    setWatching(false);
+    setPlayback("idle");
+    setMounted(false);
     setJob({ state: "working", progress: 0 });
     const controller = new AbortController();
     abort.current = controller;
@@ -140,7 +193,7 @@ export default function Studio({
 
   const working = job.state === "working";
   return (
-    <div className="studio">
+    <div className="studio" ref={root}>
       <div
         className="screen"
         style={{ aspectRatio: `${size.width} / ${size.height}` }}
@@ -148,17 +201,17 @@ export default function Studio({
       >
         {job.state === "done" ? (
           <video src={job.url} controls autoPlay playsInline />
-        ) : watching ? (
+        ) : mounted ? (
           <Player
+            ref={player}
             key={shape}
             component={RecapVideo}
-            inputProps={inputProps}
+            inputProps={watchedProps}
             durationInFrames={durationInFrames}
             fps={FPS}
             compositionWidth={size.width}
             compositionHeight={size.height}
             controls
-            autoPlay
             clickToPlay
             style={{ width: "100%", height: "100%" }}
           />
@@ -172,7 +225,7 @@ export default function Studio({
               <p className="screen-note">
                 Making your video, {Math.round(job.progress * 100)}%
               </p>
-            ) : (
+            ) : playback === "loading" ? null : (
               <button
                 type="button"
                 className="play"
@@ -193,6 +246,9 @@ export default function Studio({
               </button>
             )}
           </>
+        )}
+        {playback === "loading" && !working && job.state !== "done" && (
+          <VideoLoader label="Getting your video ready" />
         )}
       </div>
       {working && (
@@ -241,7 +297,7 @@ export default function Studio({
                     type="radio"
                     name="video-shape"
                     checked={shape === option}
-                    onChange={() => setShape(option)}
+                    onChange={() => changeShape(option)}
                   />
                   <span>{option === "wide" ? "Wide" : "Tall"}</span>
                 </label>

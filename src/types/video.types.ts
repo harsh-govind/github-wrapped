@@ -3,6 +3,7 @@ import { VIDEO_SHAPES } from "@/constants";
 
 export type RecapVideoProps = Omit<YearData, "scenes"> & {
   edit: Edit;
+  onReady?: () => void;
   sound: string | null;
   host: string;
   person: { name: string; login: string; avatar: string };
@@ -50,7 +51,14 @@ export type RenderJob =
   | { state: "done"; url: string; file: File }
   | { state: "failed"; message: string };
 
-export type VideoStageProps = YearData & { cuts: Cut[] };
+export type VideoStageProps = YearData & {
+  cuts: Cut[];
+  onReady?: () => void;
+};
+
+export type Playback = "idle" | "loading" | "playing";
+
+export type VideoLoaderProps = { label: string };
 
 export type Cut = { id: string; start: number; end: number };
 

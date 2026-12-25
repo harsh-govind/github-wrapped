@@ -4,7 +4,7 @@ import { number, plural } from "@/lib/utils/dates";
 import { Bars } from "@/components/common/bars";
 import { Globe } from "@/components/live/globe";
 import { useLive } from "@/components/live/live-strip";
-import { countryName } from "@/lib/live/country";
+import { countryFlag, countryName } from "@/lib/live/country";
 import { Scrub } from "@/components/common/scrub";
 
 export function World() {
@@ -31,7 +31,7 @@ export function World() {
                 title="Where from"
                 note="Visits this week"
                 rows={top.slice(0, 5).map(([code, value]) => ({
-                  label: countryName(code),
+                  label: `${countryFlag(code)}  ${countryName(code)}`,
                   value,
                 }))}
               />

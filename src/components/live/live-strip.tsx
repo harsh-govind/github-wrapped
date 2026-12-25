@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { number } from "@/lib/utils/dates";
-import { countryName } from "@/lib/live/country";
+import { countryFlag, countryName } from "@/lib/live/country";
 import type { LiveState } from "@/types";
 import { CHECK_IN_EVERY, LIVE_COUNTRIES, PAGES } from "@/constants";
 
@@ -84,7 +84,7 @@ export function LiveStrip() {
     ...new Set(
       live?.places.filter(({ now }) => now > 0).map(({ country }) => country),
     ),
-  ].map(countryName);
+  ];
   const here = Math.max(1, live?.here ?? 1);
   return (
     <aside className="live" aria-label="Live">
@@ -102,9 +102,20 @@ export function LiveStrip() {
             </p>
             {countries.length > 0 && (
               <p className="live-countries">
-                From {countries.slice(0, LIVE_COUNTRIES).join(", ")}
+                From{" "}
+                {countries.slice(0, LIVE_COUNTRIES).map((code) => (
+                  <span
+                    key={code}
+                    className="flag"
+                    role="img"
+                    aria-label={countryName(code)}
+                    title={countryName(code)}
+                  >
+                    {countryFlag(code)}
+                  </span>
+                ))}
                 {countries.length > LIVE_COUNTRIES &&
-                  ` and ${countries.length - LIVE_COUNTRIES} more`}
+                  `+${countries.length - LIVE_COUNTRIES}`}
               </p>
             )}
           </>

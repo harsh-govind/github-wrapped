@@ -206,6 +206,11 @@ fieldset {
   background: var(--green);
   vertical-align: 1px;
 }
+.flag {
+  margin-left: 6px;
+  font-size: 1rem;
+  line-height: 1;
+}
 .live-countries {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1302,6 +1307,38 @@ main .versus-top h1 {
 }
 .play svg {
   margin-left: 4px;
+}
+.video-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  background: rgb(6 6 7 / 0.78);
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.video-loader rect {
+  animation: load-cell 1.2s infinite ease-in-out;
+}
+.video-loader rect:nth-child(n + 4) {
+  animation-delay: 0.15s;
+}
+.video-loader rect:nth-child(6) {
+  animation-delay: 0.3s;
+}
+@keyframes load-cell {
+  0%,
+  70%,
+  100% {
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 1;
+  }
 }
 .screen-note {
   position: absolute;

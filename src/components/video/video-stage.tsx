@@ -60,11 +60,12 @@ export function VideoStage(props: VideoStageProps) {
   );
 }
 
-function Lines({ cuts, ...data }: VideoStageProps) {
+function Lines({ cuts, onReady, ...data }: VideoStageProps) {
   const { levels, offset, counts, scenes } = data;
   const { fps, width, height } = useVideoConfig();
   const time = useCurrentFrame() / fps;
   const mesh = useRef<InstancedMesh>(null);
+  const drawn = useRef(false);
   const focus = useRef<DepthOfFieldEffect>(null);
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const count = levels.length;
@@ -102,6 +103,10 @@ function Lines({ cuts, ...data }: VideoStageProps) {
   useFrame((state) => {
     const blades = mesh.current;
     if (!blades) return;
+    if (onReady && !drawn.current) {
+      drawn.current = true;
+      requestAnimationFrame(() => requestAnimationFrame(onReady));
+    }
     const index = Math.min(
       scenes.length - 1,
       cuts.findLastIndex((cut) => cut.start <= time),

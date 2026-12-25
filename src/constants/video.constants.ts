@@ -39,3 +39,11 @@ export const CHORDS = [
 ];
 
 export const ROOTS = [30, 38, 33, 28];
+
+export const PLAY_ANYWAY_AFTER = 8_000;
+
+export const PREPARE_MARGIN = "300% 0px";
+
+export const MUSIC_PART_SECONDS = 2 * BAR;
+
+export const MUSIC_TAIL_SECONDS = 4;

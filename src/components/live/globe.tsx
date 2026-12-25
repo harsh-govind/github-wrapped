@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { countryName } from "@/lib/live/country";
+import { countryFlag } from "@/lib/live/country";
 import { landPoints } from "@/lib/live/land";
 import type { GlobeProps, Vector } from "@/types";
 import { GLOBE_RADIANS, GLOBE_SHADES, GLOBE_SPIN } from "@/constants";
@@ -116,7 +116,7 @@ export function Globe({ places, you }: GlobeProps) {
         text: string;
         bright: boolean;
       }[] = [];
-      pen!.font = `500 13px ${font}`;
+      pen!.font = `600 17px ${font}`;
       for (const place of places) {
         const [x, y, z] = rotate(vector(place.lat, place.lon));
         if (z < 0.03) continue;
@@ -144,8 +144,8 @@ export function Globe({ places, you }: GlobeProps) {
           }
         }
         pen!.globalAlpha = 1;
-        const name = countryName(place.country);
-        const text = place.now > 1 ? `${name}, ${place.now} now` : name;
+        const flag = countryFlag(place.country);
+        const text = place.now > 1 ? `${flag} ${place.now}` : flag;
         const width = pen!.measureText(text).width;
         const from = tx + 12 + width > size ? tx - 12 - width : tx + 12;
         const to = from + width;
@@ -154,7 +154,7 @@ export function Globe({ places, you }: GlobeProps) {
           labels.length < 6 &&
           labels.every(
             (label) =>
-              Math.abs(label.y - ty) > 18 ||
+              Math.abs(label.y - ty) > 24 ||
               from > label.to + 14 ||
               to < label.from - 14,
           )
@@ -164,14 +164,12 @@ export function Globe({ places, you }: GlobeProps) {
       }
       pen!.textAlign = "left";
       pen!.textBaseline = "middle";
-      pen!.lineJoin = "round";
       for (const { from, y, text, bright } of labels) {
-        pen!.strokeStyle = "rgb(0 0 0 / 0.75)";
-        pen!.lineWidth = 4;
-        pen!.strokeText(text, from, y);
+        pen!.globalAlpha = bright ? 1 : 0.8;
         pen!.fillStyle = bright ? "#fff" : "#c4c4cb";
         pen!.fillText(text, from, y);
       }
+      pen!.globalAlpha = 1;
     }
 
     function tick(now: number) {
