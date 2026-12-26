@@ -22,6 +22,7 @@ import {
   FPS,
   PLAY_ANYWAY_AFTER,
   PREPARE_MARGIN,
+  VIDEO_FRAME_TIMEOUT,
   VIDEO_SHAPES,
 } from "@/constants";
 import { track } from "@/lib/analytics/client";
@@ -140,27 +141,45 @@ export default function Studio({
       }
       const url = await getSound();
       const props = { ...inputProps, sound: url };
-      const { getBlob } = await renderMediaOnWeb({
-        composition: {
-          id: "recap",
-          component: RecapVideo,
-          durationInFrames,
-          fps: FPS,
-          ...size,
-          calculateMetadata: null,
-          defaultProps: props,
-        },
-        inputProps: props,
-        container: "mp4",
-        videoCodec: "h264",
-        audioCodec: check.resolvedAudioCodec,
-        videoBitrate: "high",
-        audioBitrate: "high",
-        delayRenderTimeoutInMilliseconds: 60_000,
-        isProduction: process.env.NODE_ENV === "production",
-        signal: controller.signal,
-        onProgress: ({ progress }) => setJob({ state: "working", progress }),
-      });
+      const render = () =>
+        renderMediaOnWeb({
+          composition: {
+            id: "recap",
+            component: RecapVideo,
+            durationInFrames,
+            fps: FPS,
+            ...size,
+            calculateMetadata: null,
+            defaultProps: props,
+          },
+          inputProps: props,
+          container: "mp4",
+          videoCodec: "h264",
+          audioCodec: check.resolvedAudioCodec,
+          videoBitrate: "high",
+          audioBitrate: "high",
+          delayRenderTimeoutInMilliseconds: VIDEO_FRAME_TIMEOUT,
+          isProduction: process.env.NODE_ENV === "production",
+          signal: controller.signal,
+          onProgress: ({ progress }) => setJob({ state: "working", progress }),
+        });
+      // Phones sometimes stall on one frame (seen on iOS Safari) and then
+      // render fine on a fresh start, so restart once before giving up.
+      let result: Awaited<ReturnType<typeof render>>;
+      try {
+        result = await render();
+      } catch (error) {
+        if (controller.signal.aborted) throw error;
+        track(ANALYTICS_EVENTS.videoRetried, {
+          shape,
+          reason:
+            error instanceof Error ? error.message.slice(0, 200) : "unknown",
+          seconds: seconds(),
+        });
+        setJob({ state: "working", progress: 0 });
+        result = await render();
+      }
+      const { getBlob } = result;
       const file = new File([await getBlob()], `${filename}.mp4`, {
         type: "video/mp4",
       });
@@ -175,7 +194,8 @@ export default function Studio({
       }
       track(ANALYTICS_EVENTS.videoFailed, {
         shape,
-        reason: error instanceof Error ? error.message : "unknown",
+        reason:
+          error instanceof Error ? error.message.slice(0, 200) : "unknown",
         seconds: seconds(),
       });
       console.error(error);

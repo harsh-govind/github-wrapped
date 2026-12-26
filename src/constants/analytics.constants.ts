@@ -25,6 +25,7 @@ export const ANALYTICS_EVENTS = {
   videoStarted: "video_render_started",
   videoCancelled: "video_render_cancelled",
   videoFailed: "video_render_failed",
+  videoRetried: "video_render_retried",
   videoMade: "video_made",
   videoShared: "video_shared",
   cardColorChanged: "card_color_changed",
