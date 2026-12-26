@@ -10,6 +10,7 @@ import {
 } from "react";
 import { number } from "@/lib/utils/dates";
 import { SceneExtra } from "@/components/film/scene-extra";
+import { StageGuard } from "@/components/film/stage-guard";
 import type { CountUpProps, RecapFilmProps } from "@/types";
 import { track } from "@/lib/analytics/client";
 import { ANALYTICS_EVENTS } from "@/constants";
@@ -35,6 +36,7 @@ export function RecapFilm({ scenes, offset, levels, counts }: RecapFilmProps) {
   const root = useRef<HTMLElement>(null);
   const [index, setIndex] = useState(0);
   const [onScreen, setOnScreen] = useState(true);
+  const [hasStage, setHasStage] = useState(true);
   const scene = scenes[index];
   const furthest = useRef(0);
 
@@ -87,15 +89,20 @@ export function RecapFilm({ scenes, offset, levels, counts }: RecapFilmProps) {
     >
       <div className="film-pin">
         <div className="film-stage" aria-hidden="true">
-          <YearStage
-            levels={levels}
-            offset={offset}
-            counts={counts}
-            scenes={scenes}
-            index={index}
-            running={onScreen}
-            still={still}
-          />
+          {hasStage && (
+            <StageGuard onFail={() => setHasStage(false)}>
+              <YearStage
+                levels={levels}
+                offset={offset}
+                counts={counts}
+                scenes={scenes}
+                index={index}
+                running={onScreen}
+                still={still}
+                onLost={() => setHasStage(false)}
+              />
+            </StageGuard>
+          )}
         </div>
         <div className="film-words" key={scene.id} aria-hidden="true">
           <p className="film-big">

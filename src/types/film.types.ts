@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Extra, Scene } from "@/types";
 import { Color } from "three";
 
@@ -45,4 +46,10 @@ export type YearStageProps = YearData & {
   index: number;
   running: boolean;
   still: boolean;
+  onLost: () => void;
+};
+
+export type StageGuardProps = {
+  children: ReactNode;
+  onFail: () => void;
 };

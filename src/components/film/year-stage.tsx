@@ -46,6 +46,16 @@ export default function YearStage(props: YearStageProps) {
         stencil: false,
       }}
       camera={{ fov: FOV, near: 0.1, far: 420, position: [-22, 1.4, 6] }}
+      onCreated={({ gl }) =>
+        gl.domElement.addEventListener(
+          "webglcontextlost",
+          (event) => {
+            event.preventDefault();
+            props.onLost();
+          },
+          { once: true },
+        )
+      }
     >
       <StageSet />
       <Lines {...props} />

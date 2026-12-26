@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 
 import { ShareDialog } from "@/components/share/share-dialog";
 import {
@@ -33,6 +33,7 @@ export function Share({
   const [color, setColor] = useState("green");
   const [note, setNote] = useState("");
   const [posting, setPosting] = useState(false);
+  const [busy, setBusy] = useState<"copy" | "download" | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const image = useRef<{ src: string; blob: Promise<Blob> } | null>(null);
   const options = new URLSearchParams();
@@ -69,13 +70,42 @@ export function Share({
   }, [isPlain]);
 
   async function copy() {
+    if (busy) return;
+    setBusy("copy");
+    setNote("Copying the image…");
     const copied = await copyImage(getImage());
+    setBusy(null);
     track(ANALYTICS_EVENTS.cardCopied, { shape, color, copied });
     setNote(
       copied
         ? "Image copied."
         : "This browser can’t copy images. Download it instead.",
     );
+  }
+
+  // The card is drawn on the server and takes a couple of seconds. Fetch it
+  // once, show progress, and ignore repeat taps so people don't get 6 files.
+  async function download(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy("download");
+    setNote("Getting your card ready…");
+    try {
+      const url = URL.createObjectURL(await getImage());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setNote("Card downloaded.");
+      track(ANALYTICS_EVENTS.cardDownloaded, { shape, color });
+      trackEvent("card_downloaded", `${shape}, ${color}`);
+      cheer();
+    } catch {
+      setNote("The card didn’t download. Try again.");
+    } finally {
+      setBusy(null);
+    }
   }
 
   return (
@@ -138,20 +168,22 @@ export function Share({
         >
           Post on X
         </button>
-        <button type="button" className="button quiet" onClick={copy}>
-          Copy image
+        <button
+          type="button"
+          className="button quiet"
+          onClick={copy}
+          aria-busy={busy === "copy"}
+        >
+          {busy === "copy" ? "Copying…" : "Copy image"}
         </button>
         <a
           className="button quiet"
           href={src}
           download={filename}
-          onClick={() => {
-            track(ANALYTICS_EVENTS.cardDownloaded, { shape, color });
-            trackEvent("card_downloaded", `${shape}, ${color}`);
-            cheer();
-          }}
+          onClick={download}
+          aria-busy={busy === "download"}
         >
-          Download
+          {busy === "download" ? "Preparing…" : "Download"}
         </a>
       </div>
       <p className="share-note" role="status">
