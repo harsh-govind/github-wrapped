@@ -1,5 +1,7 @@
 export type CardShape = "wide" | "tall";
 
+export type ShareTask = "copy" | "download";
+
 export type ShareProps = {
   card: string;
   page: string;

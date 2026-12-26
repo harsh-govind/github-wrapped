@@ -41,7 +41,6 @@ export const CHORDS = [
 export const ROOTS = [30, 38, 33, 28];
 
 export const PLAY_ANYWAY_AFTER = 8_000;
-// A healthy frame takes well under a second; a stalled one never finishes.
 export const VIDEO_FRAME_TIMEOUT = 30_000;
 
 export const PREPARE_MARGIN = "300% 0px";

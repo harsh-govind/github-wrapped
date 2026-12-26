@@ -53,3 +53,5 @@ export type StageGuardProps = {
   children: ReactNode;
   onFail: () => void;
 };
+
+export type StageGuardState = { failed: boolean };

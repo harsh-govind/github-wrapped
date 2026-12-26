@@ -16,7 +16,7 @@ import { useGuest } from "@/hooks/use-guest";
 import { cheer } from "@/lib/guest/cheer";
 import { trackEvent } from "@/lib/logging/client";
 import { copyImage } from "@/lib/share/image";
-import type { CardShape, ShareProps } from "@/types";
+import type { CardShape, ShareProps, ShareTask } from "@/types";
 import { track } from "@/lib/analytics/client";
 
 export function Share({
@@ -33,7 +33,7 @@ export function Share({
   const [color, setColor] = useState("green");
   const [note, setNote] = useState("");
   const [posting, setPosting] = useState(false);
-  const [busy, setBusy] = useState<"copy" | "download" | null>(null);
+  const [busy, setBusy] = useState<ShareTask | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const image = useRef<{ src: string; blob: Promise<Blob> } | null>(null);
   const options = new URLSearchParams();
@@ -83,8 +83,6 @@ export function Share({
     );
   }
 
-  // The card is drawn on the server and takes a couple of seconds. Fetch it
-  // once, show progress, and ignore repeat taps so people don't get 6 files.
   async function download(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
     if (busy) return;

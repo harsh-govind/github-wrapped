@@ -163,12 +163,7 @@ export default function Studio({
           signal: controller.signal,
           onProgress: ({ progress }) => setJob({ state: "working", progress }),
         });
-      // Phones sometimes stall on one frame (seen on iOS Safari) and then
-      // render fine on a fresh start, so restart once before giving up.
-      let result: Awaited<ReturnType<typeof render>>;
-      try {
-        result = await render();
-      } catch (error) {
+      const { getBlob } = await render().catch((error) => {
         if (controller.signal.aborted) throw error;
         track(ANALYTICS_EVENTS.videoRetried, {
           shape,
@@ -177,9 +172,8 @@ export default function Studio({
           seconds: seconds(),
         });
         setJob({ state: "working", progress: 0 });
-        result = await render();
-      }
-      const { getBlob } = result;
+        return render();
+      });
       const file = new File([await getBlob()], `${filename}.mp4`, {
         type: "video/mp4",
       });
