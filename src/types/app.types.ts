@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 
 export type GitHubMarkProps = { size?: number };
 
+export type XMarkProps = { size?: number };
+
 export type AvatarProps = { id: number; size: number };
 
 export type BarsProps = {

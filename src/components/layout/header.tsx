@@ -5,6 +5,10 @@ import { SignInButton } from "@/components/auth/sign-in-button";
 import { LeaveButton } from "@/components/auth/leave-button";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/common/avatar";
+import {
+  CreatorLinks,
+  CreatorMenuLinks,
+} from "@/components/layout/creator-links";
 import { GuestLinks } from "@/components/guest/guest-links";
 import { Menu } from "@/components/layout/menu";
 import { ShareLink } from "@/components/share/share-link";
@@ -28,6 +32,7 @@ export function Header() {
               <PersonalLinks />
             </Suspense>
           </span>
+          <CreatorLinks />
           <StarLink className="boxed star-link">
             <span>Star</span>
             <StarCount />
@@ -70,6 +75,7 @@ async function Account() {
       <PageLinks />
       <PersonalLinks />
       <StarLink>Star on GitHub</StarLink>
+      <CreatorMenuLinks />
     </span>
   );
   if (!me) {

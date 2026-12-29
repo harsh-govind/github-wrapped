@@ -277,6 +277,94 @@ fieldset {
 .menu-links {
   display: none;
 }
+.creator {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  padding: 0 4px 0 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(var(--field), var(--field)) padding-box,
+    linear-gradient(120deg, rgb(82 214 151 / 0.7), var(--line) 55%) border-box;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.creator a {
+  display: flex;
+  align-items: center;
+  transition: color 0.15s;
+}
+.creator a:hover {
+  color: var(--text);
+}
+.creator-name {
+  gap: 7px;
+  padding-right: 8px;
+}
+.creator-name b {
+  font-weight: 500;
+  color: var(--text);
+}
+.creator-icons {
+  display: flex;
+  align-items: center;
+  padding-left: 4px;
+  border-left: 1px solid var(--line);
+}
+.creator-icons a {
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+}
+.creator-icons a:hover {
+  background: rgb(82 214 151 / 0.12);
+  color: var(--green);
+}
+.creator-card {
+  display: grid;
+  gap: 8px;
+  margin-top: 5px;
+  padding: 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background:
+    linear-gradient(#1c1c20, #1c1c20) padding-box,
+    linear-gradient(120deg, rgb(82 214 151 / 0.7), var(--line) 60%) border-box;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.creator-card-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.creator-card-name b {
+  font-weight: 500;
+  color: var(--text);
+}
+.creator-card-links {
+  display: flex;
+  gap: 6px;
+}
+.account > div .creator-card a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 0;
+  border-radius: 6px;
+  background: rgb(82 214 151 / 0.1);
+  color: var(--green);
+  text-align: center;
+}
+.account > div .creator-card a:hover {
+  border-radius: 6px;
+  background: rgb(82 214 151 / 0.2);
+}
 .boxed {
   display: flex;
   align-items: center;
@@ -2561,6 +2649,7 @@ a.cell:not([aria-current]):hover {
 
 @media (max-width: 900px) {
   .nav-links,
+  .creator,
   .star-link {
     display: none;
   }

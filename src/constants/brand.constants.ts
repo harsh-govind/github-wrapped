@@ -18,3 +18,14 @@ export const REPOSITORY_URL = `https://github.com/${REPOSITORY}`;
 
 export const STAR_PATH =
   "M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.980a.75.75 0 0 1-1.088-.790l.720-4.194L.818 6.374a.75.75 0 0 1 .416-1.280l4.210-.611L7.327.668A.75.75 0 0 1 8 .25Z";
+
+export const CREATOR_X_URL = "https://x.com/harshgvnd";
+
+export const CREATOR_GITHUB_URL = "https://github.com/harsh-govind";
+
+export const X_MARK =
+  "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z";
+
+export const CREATOR_LOGIN = "harsh-govind";
+
+export const CREATOR_HANDLE = "harshgvnd";
