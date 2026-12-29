@@ -9,7 +9,6 @@ import { Featured } from "@/components/marketing/featured";
 import { Keepsakes } from "@/components/marketing/keepsakes";
 import { Podium } from "@/components/marketing/podium";
 import { Questions } from "@/components/marketing/questions";
-import { Tiles } from "@/components/marketing/tiles";
 import { Together } from "@/components/marketing/together";
 import { Wall } from "@/components/marketing/wall";
 import { Lookup } from "@/components/recap/lookup";
@@ -49,14 +48,11 @@ export default function Home({ searchParams }: PageProps<"/">) {
         </Suspense>
       </div>
 
-      <Scrub className="gather" pinned>
-        <div className="scene pin">
-          <h2>
-            Every day you showed up, <span>in one short film.</span>
-          </h2>
-          <Tiles />
-        </div>
-      </Scrub>
+      <Suspense fallback={<div className="gather" />}>
+        <Together />
+      </Suspense>
+
+      <World />
 
       <Scrub className="scene part">
         <h2>
@@ -64,8 +60,6 @@ export default function Home({ searchParams }: PageProps<"/">) {
         </h2>
         <Keepsakes />
       </Scrub>
-
-      <World />
 
       <Scrub className="scene part">
         <h2>
@@ -75,10 +69,6 @@ export default function Home({ searchParams }: PageProps<"/">) {
           <Featured />
         </Suspense>
       </Scrub>
-
-      <Suspense>
-        <Together />
-      </Suspense>
 
       <Scrub className="scene part">
         <h2>

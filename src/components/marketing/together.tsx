@@ -25,19 +25,21 @@ export async function Together() {
     [`${Math.round(totals.weekendShare * 100)}%`, "made on weekends"],
   ];
   return (
-    <Scrub className="scene part">
-      <h2>
-        Everyone’s {YEAR}, <span>added together.</span>
-      </h2>
-      <dl className="big-facts">
-        {facts.map(([value, label]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <Heatmap year={YEAR} days={totals.days} />
+    <Scrub className="gather" pinned>
+      <div className="scene pin">
+        <h2>
+          Everyone’s {YEAR}, <span>added together.</span>
+        </h2>
+        <dl className="big-facts">
+          {facts.map(([value, label]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <Heatmap year={YEAR} days={totals.days} scattered />
+      </div>
     </Scrub>
   );
 }

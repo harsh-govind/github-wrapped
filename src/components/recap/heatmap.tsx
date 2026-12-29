@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type SyntheticEvent } from "react";
+import { scatter } from "@/lib/utils/scatter";
 import { dayOfYear, fullDate, plural, weekday } from "@/lib/utils/dates";
 import type { Day, HeatmapProps } from "@/types";
 import { MONTHS } from "@/constants";
 
-export function Heatmap({ year, days }: HeatmapProps) {
+export function Heatmap({ year, days, scattered = false }: HeatmapProps) {
   const [picked, setPicked] = useState<Day | null>(null);
   const offset = weekday(`${year}-01-01`);
   function pick(event: SyntheticEvent) {
@@ -36,14 +37,16 @@ export function Heatmap({ year, days }: HeatmapProps) {
           })}
           {days.map((day, i) => {
             const slot = dayOfYear(day.date) + offset;
+            const column = Math.floor(slot / 7);
             return (
               <i
                 key={day.date}
                 data-index={i}
                 data-level={day.level}
                 style={{
-                  gridColumn: Math.floor(slot / 7) + 1,
+                  gridColumn: column + 1,
                   gridRow: (slot % 7) + 2,
+                  ...(scattered && scatter(i, column)),
                 }}
               />
             );

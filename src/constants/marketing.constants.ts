@@ -9,8 +9,6 @@ export const SIGN_IN_NOTICES: Record<string, string> = {
     "Sign-in isn’t set up on this site yet. The owner needs to add GitHub OAuth keys.",
 };
 
-export const TILE_COLUMNS = 20;
-
 export const FEATURED: FeaturedDeveloper[] = [
   { login: "torvalds", known: "Linux and Git" },
   { login: "gaearon", known: "Redux and React" },

@@ -1,6 +1,10 @@
 import type { Commits, Day, Profile, Pulls, Repo } from "@/types";
 
-export type HeatmapProps = { year: number; days: Day[] };
+export type HeatmapProps = {
+  year: number;
+  days: Day[];
+  scattered?: boolean;
+};
 
 export type LookupProps = { autoFocus?: boolean };
 
