@@ -15,6 +15,12 @@ export const ACTIVITY_QUERY = `query($login: String!, $from: DateTime!, $to: Dat
   issues: search(type: ISSUE, first: 1, query: $issues) { issueCount }
 }`;
 
+export const SEARCHES_PER_MINUTE = { signed: 30, unsigned: 10 };
+
+export const BACKGROUND_SEARCH_SHARE = 2 / 3;
+
+export const SEARCH_MAX_WAIT = 5_000;
+
 export const USERNAME_PATTERN = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
 
 export const GITHUB_PAGES = new Set([

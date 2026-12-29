@@ -230,6 +230,7 @@ async function findScope(
       `author:${developer.login} type:pr`,
       `&sort=created&order=desc&per_page=${COMMITS_PER_PAGE}`,
       auth,
+      !auth,
     ),
   ]);
   return commitScope(
@@ -296,6 +297,7 @@ async function syncCommits(
         `author:${login} ${scope} author-date:${range}`,
         `&sort=author-date&order=${order}&per_page=${COMMITS_PER_PAGE}&page=${page}`,
         auth,
+        !auth,
       );
 
     if (developer.commitsReadAt && !isFresh(developer.commitsReadAt)) {

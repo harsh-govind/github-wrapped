@@ -11,6 +11,7 @@ after(async () => {
 });
 const { covers, isLoading, missingFrom, recordDeveloper, syncAll, syncPast } =
   await import("@/lib/leaderboard/sync");
+const { searchBudgets } = await import("@/lib/github/search-budget");
 const { addDays, dayOf } = await import("@/lib/utils/dates");
 
 type Commit = { sha: string; at: string };
@@ -68,6 +69,7 @@ beforeEach(async () => {
   remote = [];
   failAfter = Infinity;
   searches = 0;
+  searchBudgets.clear();
   await prisma.developer.deleteMany();
   await prisma.hiddenDeveloper.deleteMany();
   await prisma.developer.create({
@@ -117,6 +119,7 @@ test("a rate limit pauses the walk and the next visit resumes it", async () => {
   assert.ok(partial > 100 && partial < 250, String(partial));
   assert.equal(covers((await ada()).commitsFrom, addDays(today, -450)), false);
   failAfter = Infinity;
+  searchBudgets.clear();
   await new Promise((r) => setTimeout(r, 10));
   await syncAll(addDays(today, -450));
   assert.ok((await rows()).length >= 450);

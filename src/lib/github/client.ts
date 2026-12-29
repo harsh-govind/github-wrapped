@@ -1,5 +1,7 @@
 import "server-only";
 
+import { BACKGROUND_SEARCH_SHARE, SEARCHES_PER_MINUTE } from "@/constants";
+import { blockSearches, takeSearch } from "@/lib/github/search-budget";
 import { logEvent } from "@/lib/logging/discord";
 import type { GitHubReason, RawPull, Search } from "@/types";
 
@@ -48,6 +50,12 @@ export async function api<T>(
     void logEvent({
       kind: "rate_limited",
       detail: path.split("?")[0],
+      fields: {
+        Reason:
+          response.headers.get("x-ratelimit-remaining") === "0"
+            ? "Quota used up"
+            : "Too many requests at once",
+      },
     });
     const wait = Number(response.headers.get("retry-after")) * 1000;
     const reset = Number(response.headers.get("x-ratelimit-reset")) * 1000;
@@ -59,16 +67,33 @@ export async function api<T>(
   throw new GitHubError("failed");
 }
 
-export const search = <T>(
+export async function search<T>(
   kind: "issues" | "commits",
   query: string,
   options = "",
-  auth?: string,
-) =>
-  api<Search<T>>(
-    `/search/${kind}?q=${encodeURIComponent(`${query} is:public`)}${options}`,
-    auth,
+  auth: string | undefined = serverAuth,
+  isBackground = false,
+): Promise<Search<T>> {
+  const key = auth ?? "";
+  const quota = SEARCHES_PER_MINUTE[auth ? "signed" : "unsigned"];
+  const retryAt = await takeSearch(
+    key,
+    isBackground ? Math.floor(quota * BACKGROUND_SEARCH_SHARE) : quota,
+    isBackground,
   );
+  if (retryAt !== null) throw new GitHubError("limited", retryAt);
+  try {
+    return await api<Search<T>>(
+      `/search/${kind}?q=${encodeURIComponent(`${query} is:public`)}${options}`,
+      auth,
+    );
+  } catch (error) {
+    if (error instanceof GitHubError && error.reason === "limited") {
+      blockSearches(key, error.retryAt);
+    }
+    throw error;
+  }
+}
 
 export const pullRepo = (pull: RawPull) =>
   pull.repository_url.split("/repos/")[1];

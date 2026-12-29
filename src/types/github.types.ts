@@ -4,6 +4,8 @@ export type GitHubReason = "missing" | "limited" | "failed";
 
 export type Search<T> = { total_count: number; items: T[] };
 
+export type SearchBudget = { sent: number[]; blockedUntil: number };
+
 export type RawCommit = {
   sha: string;
   html_url: string;
